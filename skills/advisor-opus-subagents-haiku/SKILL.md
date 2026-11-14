@@ -1,93 +1,82 @@
 ---
 name: advisor-opus-subagents-haiku
-description: Orquestra tarefas em três camadas de modelo — o Claude da sessão como orquestrador, um subagente Opus como advisor (conselheiro estratégico) e subagentes Haiku como executores baratos em paralelo. Use esta skill sempre que o usuário pedir "advisor opus", "subagentes haiku", "modo advisor", "orquestrar com subagentes", "dividir a tarefa entre modelos", "usar Haiku para o trabalho pesado" ou quiser reduzir custo/tempo em tarefas grandes e paralelizáveis (varrer muitos arquivos, processar lotes de documentos ou planilhas, pesquisas amplas, revisões em massa, migrações repetitivas), mesmo que não cite os nomes dos modelos. Não use para tarefas pequenas, de um passo só, que o próprio Claude resolve diretamente.
+description: Usa o Claude de forma eficiente, atribuindo cada parte da tarefa ao modelo adequado e economizando tokens — o Claude da sessão orquestra, um subagente Opus atua como advisor apenas nas decisões difíceis e subagentes Haiku executam o trabalho mecânico em paralelo. Use esta skill sempre que o usuário pedir "advisor opus", "subagentes haiku", "modo eficiente", "economizar tokens", "gastar menos", "usar o modelo certo para cada tarefa", "dividir entre modelos" ou trouxer uma tarefa grande, repetitiva ou paralelizável (muitos arquivos, lotes de documentos ou planilhas, pesquisas amplas, revisões em massa), mesmo que não cite os nomes dos modelos. Não use para tarefas pequenas, de um passo só.
 ---
 
 # Advisor Opus + Subagentes Haiku
 
-Padrão de orquestração em três camadas. A ideia é gastar inteligência cara só onde ela muda o resultado, e volume barato onde o trabalho é mecânico.
-
-| Papel | Quem | Faz | Não faz |
-|---|---|---|---|
-| **Orquestrador** | Você (o Claude da sessão) | Entende o pedido, decompõe, delega, verifica, integra e responde ao usuário | Terceirizar a responsabilidade pelo resultado final |
-| **Advisor** | Subagente `model: "opus"` | Opina sobre plano, trade-offs, riscos e revisão crítica — devolve conselho curto | Executar a tarefa, editar arquivos, rodar lotes |
-| **Executores** | Subagentes `model: "haiku"` | Trabalho bem delimitado e paralelizável: ler, extrair, classificar, buscar, transformar | Decidir arquitetura, julgar ambiguidade, falar com o usuário |
+Objetivo: entregar o mesmo resultado gastando menos tokens, usando o modelo mais barato que resolve bem cada parte. Inteligência cara só onde muda o resultado; volume barato onde o trabalho é mecânico.
 
 Invocar esta skill conta como pedido explícito do usuário para usar subagentes.
 
-## Fluxo
+## 1. Roteamento: qual modelo para qual tarefa
 
-### 1. Triagem — vale a pena orquestrar?
+| Tipo de tarefa | Modelo | Como |
+|---|---|---|
+| Mecânica e bem delimitada: ler, buscar, extrair, classificar, converter, resumir item a item | **Haiku** | Subagentes `model: "haiku"`, em paralelo |
+| Entender o pedido, decompor, integrar, verificar, redigir a resposta, edições que exigem contexto | **Claude da sessão** | Você mesmo, direto |
+| Decisão difícil ou cara de errar: plano com caminhos concorrentes, impasse, revisão final de alto impacto | **Opus** | Um subagente `model: "opus"` como advisor, só para opinar |
 
-Orquestre quando a tarefa tem **partes independentes** (N arquivos, N documentos, N perguntas de pesquisa) ou uma **decisão difícil** que se beneficia de segunda opinião. Se a tarefa cabe em poucos passos seus, faça direto e diga ao usuário que a orquestração não compensava: cada subagente começa do zero e reconstruir contexto custa mais do que parece.
+Regra de decisão, nesta ordem:
 
-### 2. Consultar o advisor (Opus) — poucas vezes, nos pontos certos
+1. **Cabe em poucos passos seus?** Faça direto. Cada subagente parte do zero e reconstruir contexto custa tokens; delegar tarefa pequena sai mais caro.
+2. **Dá para escrever a regra em poucas linhas e o erro é fácil de detectar?** Haiku.
+3. **Exige julgamento, contexto da conversa ou é irreversível/voltada para fora** (envios, exclusões, commits, publicações)? Fica com você.
+4. **Você está em dúvida real entre caminhos, ou travou duas vezes?** Uma consulta ao Opus. Caminho óbvio não precisa de advisor.
 
-Chame o advisor em no máximo três momentos:
+## 2. Economia de tokens
 
-1. **Antes de executar**, quando o plano tem mais de um caminho razoável ou o erro é caro.
-2. **Quando travar**: resultados dos executores se contradizem, ou uma abordagem falhou duas vezes.
-3. **Antes de entregar**, para revisão crítica de resultados de alto impacto.
+Estas regras valem para tudo o que você envia e recebe:
 
-Pule o advisor quando o caminho é óbvio. Ele é o recurso mais caro do padrão; consultá-lo por reflexo anula a economia.
+- **Briefing mínimo suficiente.** Passe só o que o subagente precisa: tarefa, escopo, critérios, formato. Não cole a conversa nem arquivos inteiros — passe caminhos e deixe o subagente ler.
+- **Retorno compacto e estruturado.** Peça linhas de tabela ou campos fixos, com limite de tamanho. Sem narrativa, sem repetir o enunciado, sem transcrever conteúdo lido. É o retorno que entra no seu contexto, então é onde mais se desperdiça.
+- **Leia uma vez.** Não releia o que um subagente já leu, exceto para verificação pontual. Leia trechos, não arquivos inteiros, quando souber onde está a informação.
+- **Lotes no tamanho certo.** Agrupe itens por subagente (em geral 5–20) para diluir o custo fixo de cada agente; lotes pequenos demais multiplicam esse custo, grandes demais degradam a qualidade.
+- **Paralelize o que é independente**, na mesma resposta. Economiza tempo sem custo extra.
+- **Advisor com orçamento.** No máximo três consultas por tarefa (antes de executar, ao travar, antes de entregar) e resposta limitada a ~150 palavras.
+- **Refaça só o que falhou.** Lote ruim: corrija o briefing e reenvie aquele lote, não todos.
+- **Resposta final enxuta.** Entregue o resultado; não narre o processo.
 
-Use a ferramenta de subagentes com `model: "opus"` e peça resposta enxuta. O advisor não vê a conversa, então o briefing precisa ser autossuficiente:
+## 3. Modelos de briefing
 
-```
-Você é um advisor. Não execute a tarefa — apenas aconselhe.
-
-Objetivo: <o que o usuário quer e para quê>
-Contexto: <fatos já apurados, restrições, o que já foi tentado>
-Plano atual: <passos propostos e divisão entre executores>
-Dúvida: <a decisão específica que precisa de opinião>
-
-Responda em até 200 palavras: (1) recomendação, (2) principais riscos,
-(3) o que mudaria no plano. Seja direto; discorde se for o caso.
-```
-
-O conselho é insumo, não ordem. Se você tem evidência concreta que o contradiz (algo que leu ou testou), siga a evidência e registre a divergência.
-
-### 3. Delegar aos executores (Haiku)
-
-Haiku é rápido e barato, mas segue instruções ao pé da letra e não preenche lacunas. A qualidade do resultado depende quase toda do briefing. Cada briefing deve conter:
-
-- **Uma tarefa só**, com escopo fechado (arquivos, intervalo, lote exatos).
-- **Todo o contexto necessário** — caminhos absolutos, definições, critérios. O executor não vê a conversa.
-- **Formato de saída fixo**, de preferência estruturado, para você consolidar sem reinterpretar.
-- **O que fazer na dúvida**: marcar como `INCERTO` com o motivo, em vez de chutar.
-- **Limites**: somente leitura, salvo quando a tarefa for edição mecânica com regra explícita.
+**Executor (Haiku)** — segue instruções ao pé da letra e não preenche lacunas; o briefing precisa ser fechado.
 
 ```
 Tarefa: <ação única e concreta>
-Escopo: <lista exata de arquivos/itens>
-Critérios: <regras de decisão, com 1–2 exemplos>
-Saída (exatamente neste formato):
-  item | resultado | evidência (trecho ou arquivo:linha) | confiança (ALTA/INCERTO)
-Se algo não se encaixar nos critérios, marque INCERTO e explique em uma frase.
-Não faça nada além do escopo.
+Escopo: <caminhos/itens exatos>
+Critérios: <regras de decisão; 1 exemplo se ajudar>
+Saída, uma linha por item, sem texto adicional:
+  item | resultado | evidência (arquivo:linha ou trecho curto) | ALTA ou INCERTO
+Na dúvida, marque INCERTO com o motivo em uma frase. Não saia do escopo. Somente leitura.
 ```
 
-Dispare os executores independentes **em paralelo, na mesma resposta**. Dimensione os lotes para que cada executor termine com folga (algo como 5–20 itens por agente, conforme o tamanho); prefira mais agentes com lotes menores a poucos agentes sobrecarregados.
-
-Mantenha com você, não com o Haiku: decisões de desenho, interpretação de requisitos ambíguos, ações irreversíveis ou voltadas para fora (envios, exclusões, commits, publicações) e qualquer coisa cujo erro seja difícil de detectar depois.
-
-### 4. Verificar e integrar
-
-Resultado de subagente é evidência a conferir, não fato.
-
-- Confira por amostragem os itens de confiança ALTA e **todos** os marcados INCERTO.
-- Itens que envolvem valores, datas, base legal ou cálculos: revalide na fonte antes de usar.
-- Se dois executores divergem, resolva você mesmo lendo a fonte; se continuar ambíguo, leve ao advisor.
-- Lote que voltou ruim: corrija o briefing e reenvie apenas aquele lote; não repita tudo.
-
-### 5. Entregar
-
-Responda ao usuário com o resultado consolidado e, ao final, um resumo curto da orquestração:
+**Advisor (Opus)** — não vê a conversa; o briefing precisa ser autossuficiente, mas curto.
 
 ```
-Orquestração: N executores Haiku (o que cada grupo fez) · advisor Opus consultado X vez(es) (sobre o quê)
-Verificado: <o que foi conferido e como>
-Pendências: <itens INCERTO não resolvidos, se houver>
+Você é um advisor: não execute, apenas aconselhe.
+Objetivo: <o que se quer e para quê>
+Contexto: <fatos apurados, restrições, o que já foi tentado>
+Plano atual: <passos e divisão do trabalho>
+Dúvida: <a decisão específica>
+Responda em até 150 palavras: recomendação, principais riscos, o que mudar. Discorde se for o caso.
+```
+
+O conselho é insumo, não ordem: se você tem evidência concreta em contrário, siga a evidência.
+
+## 4. Verificação
+
+Resultado de subagente é evidência a conferir, não fato. Verifique na proporção do risco, não tudo:
+
+- Todos os itens `INCERTO`; amostra dos `ALTA`.
+- Valores, datas, base legal e cálculos: revalide na fonte antes de usar.
+- Divergência entre executores: resolva lendo a fonte; só leve ao advisor se continuar ambíguo.
+
+## 5. Entrega
+
+Resultado consolidado e, ao final, uma linha de registro:
+
+```
+Modelos: N× Haiku (<o que fizeram>) · Opus consultado X× (<sobre o quê>) · Verificado: <o quê> · Pendências: <INCERTO em aberto>
 ```
 
 Relate com fidelidade: se algo não foi verificado ou um lote falhou, diga.
@@ -96,14 +85,12 @@ Relate com fidelidade: se algo não foi verificado ou um lote falhou, diga.
 
 Pedido: "Classifique as 120 notas fiscais desta pasta por CFOP e aponte as com alíquota divergente."
 
-1. Triagem: 120 itens independentes → orquestrar.
-2. Advisor (1 consulta): valida a regra de divergência e os casos-limite antes do disparo.
-3. Executores: 8 Haiku em paralelo, 15 notas cada, saída `arquivo | CFOP | alíquota | divergente? | evidência | confiança`.
-4. Verificação: reconferir todas as divergentes e as INCERTO, mais uma amostra das demais.
-5. Entrega: tabela consolidada + resumo da orquestração.
+- Roteamento: 120 itens independentes com regra clara → Haiku. A regra de divergência tem casos-limite → uma consulta ao Opus antes do disparo.
+- Execução: 8 Haiku em paralelo, 15 notas cada, uma linha por nota.
+- Verificação: todas as divergentes e `INCERTO`, mais amostra das demais.
+- Entrega: tabela consolidada + linha de registro.
 
-## Quando o ambiente não permite
+## Se o ambiente não permitir
 
-- **Sem escolha de modelo por subagente**: mantenha os papéis (um subagente advisor, vários executores) com o modelo disponível e avise o usuário de que a economia de custo não se aplica.
-- **Sem subagentes**: execute os papéis em sequência você mesmo — plano, autocrítica no papel de advisor, execução em lotes, verificação — e avise.
-- **Uso recorrente no Claude Code**: os papéis podem ser fixados como agentes do projeto em `.claude/agents/` (um arquivo com `model: opus` para o advisor e outro com `model: haiku` para o executor), para não repetir os briefings-base.
+- **Sem escolha de modelo por subagente:** mantenha os papéis com o modelo disponível e avise que a economia por modelo não se aplica; as regras da seção 2 continuam valendo.
+- **Sem subagentes:** faça em sequência — plano, autocrítica, execução em lotes, verificação — e avise.
