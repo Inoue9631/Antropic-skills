@@ -108,11 +108,22 @@
     <p class="jp-note">Até 3 dias antes e depois das datas sugeridas. Tóquio está 12h à frente de SP: quem sai do Japão chega no dia seguinte. A volta vai no máximo até 17/07 (chega 18/07, domingo), porque 19/07 é dia de trabalho.</p>
   </section>
 
+  <section id="regioes" class="jp-panel" data-embeddable>
+    <h2>Melhor opção por região de conexão (coleta mais recente)</h2>
+    <div class="jp-wrap">
+      <table data-source="regioes" data-row-key="regiao">
+        <thead><tr><th data-field="regiao">Conexão</th><th class="n" data-field="preco_total">Menor total (3)</th><th class="n" data-field="preco_pp">Por pessoa</th><th data-field="cias">Cias</th><th data-field="datas">Ida → sai do Japão</th><th class="n" data-field="sem_folga">Menor sem folga extra</th><th class="n" data-field="pref">Nas datas preferidas</th></tr></thead>
+        <tbody data-draw="regioes"></tbody>
+      </table>
+    </div>
+    <p class="jp-note">Europa e Oriente Médio têm busca própria numa grade reduzida (ida 23, 26 ou 28/06; volta 13, 14 ou 16/07) e também aparecem quando surgem na busca sem filtro. Canadá exige eTA e EUA exigem visto americano, mesmo só para conexão. Conexões no Oriente Médio e na Europa costumam não exigir visto de trânsito para brasileiros sem sair do aeroporto; confirme por país.</p>
+  </section>
+
   <section id="ofertas" class="jp-panel" data-embeddable>
     <h2>As 10 opções mais baratas de hoje</h2>
     <div class="jp-wrap">
       <table data-source="cotacoes" data-row-key="id">
-        <thead><tr><th data-field="data_ida">Ida</th><th data-field="data_volta">Volta</th><th data-field="rota">Rota de ida</th><th data-field="cias">Cias</th><th data-field="duracao_min">Duração da ida</th><th class="n" data-field="preco_total">Total</th><th class="n" data-field="preco_pp">Por pessoa</th><th>Link</th></tr></thead>
+        <thead><tr><th data-field="data_ida">Ida</th><th data-field="data_volta">Volta</th><th data-field="rota">Rota de ida</th><th data-field="cias">Cias</th><th data-field="regiao">Conexão</th><th data-field="duracao_min">Duração da ida</th><th class="n" data-field="preco_total">Total</th><th class="n" data-field="preco_pp">Por pessoa</th><th>Link</th></tr></thead>
         <tbody data-draw="ofertas"></tbody>
       </table>
     </div>
@@ -178,7 +189,7 @@ dash.calc('resumo', {
   inputs: ['cotacoes'],
   fn: (cotacoes) => {
     const alvoTotal = 27000, pax = 3, quedaPct = 5;
-    const principais = (r) => ['via_eua', 'qualquer', 'open_jaw'].includes(r.tipo);
+    const principais = (r) => ['via_eua', 'qualquer', 'open_jaw', 'europa', 'oriente_medio'].includes(r.tipo);
     const cats = {
       geral: (r) => principais(r),
       eua: (r) => principais(r) && r.via_eua,
@@ -217,7 +228,7 @@ dash.calc('serie', {
   description: 'Menor total da família em cada dia de coleta, em qualquer rota e só via EUA.',
   inputs: ['cotacoes'],
   fn: (cotacoes) => {
-    const principais = cotacoes.filter((r) => ['via_eua', 'qualquer', 'open_jaw'].includes(r.tipo));
+    const principais = cotacoes.filter((r) => ['via_eua', 'qualquer', 'open_jaw', 'europa', 'oriente_medio'].includes(r.tipo));
     return d3.sort([...new Set(principais.map((r) => r.dia))]).map((dia) => ({
       dia,
       geral: d3.min(principais.filter((r) => r.dia === dia), (r) => r.preco_total),
@@ -232,7 +243,7 @@ dash.calc('matriz', {
   inputs: ['cotacoes'],
   fn: (cotacoes) => {
     const hoje = d3.max(cotacoes, (r) => r.dia);
-    const h = cotacoes.filter((r) => r.dia === hoje && ['via_eua', 'qualquer', 'open_jaw'].includes(r.tipo));
+    const h = cotacoes.filter((r) => r.dia === hoje && ['via_eua', 'qualquer', 'open_jaw', 'europa', 'oriente_medio'].includes(r.tipo));
     const voltas = ['2027-07-13', '2027-07-14', '2027-07-15', '2027-07-16', '2027-07-17'];
     return d3.sort([...new Set(h.map((r) => r.data_ida))]).map((ida) => {
       const linha = { ida, folga: ida < '2027-06-26' };
@@ -244,6 +255,27 @@ dash.calc('matriz', {
       });
       return linha;
     });
+  },
+});
+
+dash.calc('regioes', {
+  title: 'Melhor por região de conexão',
+  description: 'Menor total da família por região da primeira conexão (EUA, Canadá, Europa, Oriente Médio, outra), na coleta mais recente: geral, sem folga extra (ida a partir de 26/06) e nas datas preferidas (26/06 e 16/07).',
+  inputs: ['cotacoes'],
+  fn: (cotacoes) => {
+    const hoje = d3.max(cotacoes, (r) => r.dia);
+    const h = cotacoes.filter((r) => r.dia === hoje && r.regiao && ['via_eua', 'qualquer', 'open_jaw', 'europa', 'oriente_medio'].includes(r.tipo));
+    const regs = [...new Set(h.map((r) => r.regiao))];
+    return d3.sort(regs.map((regiao) => {
+      const sel = h.filter((r) => r.regiao === regiao);
+      const melhor = d3.least(sel, (r) => r.preco_total);
+      return {
+        regiao, preco_total: melhor.preco_total, preco_pp: Math.round(melhor.preco_total / 3),
+        cias: melhor.cias, datas: melhor.data_ida + '|' + melhor.data_volta, rota: melhor.rota,
+        sem_folga: d3.min(sel.filter((r) => r.data_ida >= '2027-06-26'), (r) => r.preco_total) ?? null,
+        pref: d3.min(sel.filter((r) => r.data_ida === '2027-06-26' && r.data_volta === '2027-07-16'), (r) => r.preco_total) ?? null,
+      };
+    }), (r) => r.preco_total);
   },
 });
 
@@ -269,7 +301,7 @@ dash.calc('separados', {
   fn: (cotacoes) => {
     const hoje = d3.max(cotacoes, (r) => r.dia);
     const h = cotacoes.filter((r) => r.dia === hoje);
-    const unico = d3.min(h.filter((r) => ['via_eua', 'qualquer', 'open_jaw'].includes(r.tipo)), (r) => r.preco_total);
+    const unico = d3.min(h.filter((r) => ['via_eua', 'qualquer', 'open_jaw', 'europa', 'oriente_medio'].includes(r.tipo)), (r) => r.preco_total);
     const hubs = [...new Set(h.filter((r) => r.tipo === 'sep_br').map((r) => r.destino))];
     return d3.sort(hubs.map((hub) => {
       const br = d3.min(h.filter((r) => r.tipo === 'sep_br' && r.destino === hub), (r) => r.preco_total);
@@ -391,19 +423,31 @@ dash.draw('matriz', (el) => {
 });
 
 dash.draw('ofertas', (el) => {
-  const rows = linhas(el, 'cotacoes', [1, 2, 3, 4, 5, 6, 7, 8]); if (!rows) return;
+  const rows = linhas(el, 'cotacoes', [1, 2, 3, 4, 5, 6, 7, 8, 9]); if (!rows) return;
   const hoje = d3.max(rows, (r) => r.dia);
   const vistos = new Set();
-  const top = rows.filter((r) => r.dia === hoje && ['via_eua', 'qualquer'].includes(r.tipo))
+  const top = rows.filter((r) => r.dia === hoje && ['via_eua', 'qualquer', 'open_jaw', 'europa', 'oriente_medio'].includes(r.tipo))
     .sort((a, b) => a.preco_total - b.preco_total || a.duracao_min - b.duracao_min)
     .filter((r) => { const k = r.data_ida + r.data_volta + r.rota + r.preco_total; if (vistos.has(k)) return false; vistos.add(k); return true; })
     .slice(0, 10);
   top.forEach((r) => {
     const tr = el.insertRow(); tr.dataset.key = encodeURIComponent(r.id);
-    [dm(r.data_ida), dm(r.data_volta), r.rota, r.cias, hm(r.duracao_min)].forEach((t) => { tr.insertCell().textContent = t; });
+    [dm(r.data_ida), dm(r.data_volta), r.rota, r.cias, r.regiao || '—', hm(r.duracao_min)].forEach((t) => { tr.insertCell().textContent = t; });
     [brl(r.preco_total), brl(r.preco_pp)].forEach((t) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; });
     const td = tr.insertCell();
     if (/^https:\/\//.test(r.url || '')) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'abrir'; td.append(a); }
+  });
+});
+
+dash.draw('regioes', (el) => {
+  const rows = linhas(el, 'regioes', [1, 2, 3, 4, 5, 6, 7]); if (!rows) return;
+  rows.forEach((r) => {
+    const tr = el.insertRow(); tr.dataset.key = encodeURIComponent(r.regiao);
+    tr.insertCell().textContent = r.regiao;
+    [brl(r.preco_total), brl(r.preco_pp)].forEach((t) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; });
+    tr.insertCell().textContent = r.cias;
+    const [i, v] = r.datas.split('|'); tr.insertCell().textContent = dm(i) + ' → ' + dm(v);
+    [brl(r.sem_folga), brl(r.pref)].forEach((t) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; });
   });
 });
 

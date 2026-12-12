@@ -67,3 +67,14 @@ br_ida = "2027-06-26"     # GRU -> hub (voo noturno, chega 27/06 de manhã)
 jp_ida = "2027-06-27"     # hub -> Japão
 jp_volta = "2027-07-15"   # Japão -> hub (chega no mesmo dia 15/07, fuso)
 br_volta = "2027-07-16"   # hub -> GRU (chega 17/07)
+
+# Conexão forçada por região. Cada região roda numa grade reduzida de datas para não alongar a coleta.
+[regioes.europa]
+hubs = ["LHR", "CDG", "FRA", "AMS", "MAD", "LIS", "IST", "MUC", "ZRH", "FCO", "HEL"]
+datas_ida = ["2027-06-23", "2027-06-26", "2027-06-28"]
+datas_volta = ["2027-07-13", "2027-07-14", "2027-07-16"]
+
+[regioes.oriente_medio]
+hubs = ["DXB", "DOH", "AUH"]
+datas_ida = ["2027-06-23", "2027-06-26", "2027-06-28"]
+datas_volta = ["2027-07-13", "2027-07-14", "2027-07-16"]

@@ -75,6 +75,16 @@
 | JFK → BOS | 2027-06-27 08:30 | 2027-06-27 09:56 | 1h26 |
 | BOS → NRT | 2027-06-27 13:15 | 2027-06-28 16:00 | 13h45 |
 
+## Melhor por região de conexão (hoje)
+| Região | Total (3) | Por pessoa | Cias | Ida | Sai do Japão | Rota de ida | Duração da ida |
+|---|---|---|---|---|---|---|---|
+| Canadá | R$ 26.592 | R$ 8.864 | Air Canada | 23/06 | 14/07 | GRU > YUL > YYZ > HND | 25h05 |
+| Oriente Médio | R$ 28.800 | R$ 9.600 | Emirates | 23/06 | 14/07 | GRU > DXB > HND | 24h35 |
+| EUA | R$ 29.039 | R$ 9.680 | American, JAL | 28/06 | 15/07 | GRU > MIA > ORD > HND | 25h02 |
+| Europa | R$ 29.626 | R$ 9.875 | Iberia | 27/06 | 14/07 | GRU > MAD > NRT | 24h40 |
+| Outra | R$ 31.652 | R$ 10.551 | Ethiopian | 27/06 | 15/07 | GRU > ADD > ICN > NRT | 25h50 |
+Europa e Oriente Médio são buscados numa grade de datas reduzida (ver config.toml).
+
 ## Datas flexíveis: menor total da família, via EUA (hoje)
 Linhas: dia da ida. Colunas: saída do Japão (chega a SP no dia seguinte). ★ = menor da matriz; * = ida antes do início das férias (exige folga).
 | Ida \ Volta | 13/07 (chega 14/07) | 14/07 (chega 15/07) | 15/07 (chega 16/07) | 16/07 (chega 17/07) | 17/07 (chega 18/07) |

@@ -12,8 +12,10 @@ Para as técnicas de compra e a estratégia recomendada, veja [ANALISE_TECNICAS.
 |---|---|
 | Ida e volta via EUA | GRU/VCP → HND/NRT, conexão em hubs americanos (DFW, IAH, ATL, JFK, EWR, ORD, LAX, SFO, MIA…) |
 | Ida e volta por qualquer rota | Mesmo par de cidades, sem filtro de conexão, para mostrar quanto custa a preferência pelos EUA |
-| Open-jaw | GRU → HND e KIX (Osaka) → GRU |
-| Grade de datas | Ida 26/06 ou 27/06 × volta 15/07, 16/07 ou 17/07 (saindo do Japão; chega a SP no dia seguinte) |
+| Europa e Oriente Médio | Conexão forçada em LHR, CDG, FRA, AMS, MAD, LIS, IST, MUC, ZRH, FCO, HEL / DXB, DOH, AUH, numa grade reduzida de datas |
+| Região da conexão | Toda oferta é classificada como EUA, Canadá, Europa, Oriente Médio ou outra |
+| Open-jaw | GRU → HND e KIX (Osaka) → GRU | (desligado: a biblioteca não lê busca multi-destino) |
+| Datas flexíveis | Ida 23/06 a 29/06 × saída do Japão 13/07 a 17/07 (chega a SP no dia seguinte) |
 | Teste do balde | Mesmo voo com 1 passageiro, para descobrir quando compensa dividir em 2 reservas |
 | Bilhetes separados | GRU↔MIA/JFK/LAX + hub↔Japão, com pernoite no hub |
 

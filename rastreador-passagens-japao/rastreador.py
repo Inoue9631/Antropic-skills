@@ -40,6 +40,26 @@ AEROPORTOS_EUA = {
     "JFK", "LAS", "LAX", "MCO", "MIA", "MSP", "ORD", "PHL", "PHX", "SEA", "SFO",
     "SLC", "TPA", "SAN", "PDX", "AUS", "BWI",
 }
+AEROPORTOS_CANADA = {"YYZ", "YUL", "YVR", "YYC", "YEG", "YOW"}
+AEROPORTOS_EUROPA = {
+    "LHR", "LGW", "CDG", "ORY", "FRA", "MUC", "AMS", "MAD", "BCN", "LIS", "OPO", "FCO", "MXP",
+    "ZRH", "GVA", "VIE", "BRU", "CPH", "ARN", "OSL", "HEL", "IST", "SAW", "DUB", "WAW", "PRG",
+}
+AEROPORTOS_ORIENTE_MEDIO = {"DXB", "DOH", "AUH", "JED", "RUH", "AMM", "BAH", "MCT", "KWI"}
+
+
+def regiao_conexao(pontos: list[str]) -> str:
+    """Região da primeira conexão fora do Brasil (EUA, Canadá, Europa, Oriente Médio ou Outra)."""
+    for p in pontos:
+        if p in AEROPORTOS_EUA:
+            return "EUA"
+        if p in AEROPORTOS_CANADA:
+            return "Canadá"
+        if p in AEROPORTOS_EUROPA:
+            return "Europa"
+        if p in AEROPORTOS_ORIENTE_MEDIO:
+            return "Oriente Médio"
+    return "Outra" if pontos else "Direto"
 
 
 # --------------------------------------------------------------------------- busca
@@ -101,6 +121,14 @@ def montar_buscas(cfg: dict, rapido: bool = False) -> list[Busca]:
                 for kix in v.get("open_jaw_volta_de", []):
                     buscas.append(Busca(f"openjaw|GRU-HND/{kix}-GRU|{ida}|{volta}", "open_jaw",
                                         "GRU", "HND", kix, ida, volta, None, pref))
+    # Conexão forçada por região (Europa, Oriente Médio...), numa grade de datas reduzida
+    for nome, reg in ({} if rapido else cfg.get("regioes", {})).items():
+        for ida in reg.get("datas_ida", []):
+            for volta in reg.get("datas_volta", []):
+                pref = ida == v["data_ida_preferida"] and volta == v["data_volta_preferida"]
+                for d in destinos:
+                    buscas.append(Busca(f"{nome}|GRU-{d}|{ida}|{volta}", nome, "GRU", d, d,
+                                        ida, volta, reg["hubs"], pref))
     # Teste do "balde": mesmo voo com 1 adulto, nas datas preferidas
     if cfg.get("tecnicas", {}).get("teste_balde", True):
         ida, volta = v["data_ida_preferida"], v["data_volta_preferida"]
@@ -175,7 +203,7 @@ def executar_busca(b: Busca, cfg: dict) -> list[Oferta]:
         ofertas.append(Oferta(
             busca=b, preco_total=int(f.price), cias=list(f.airlines), trechos=trechos,
             url=q.url(), paradas=len(pontos), duracao_min=sum(t["duracao"] for t in trechos),
-            via_eua=any(p in AEROPORTOS_EUA or p in (b.conexoes or []) for p in pontos),
+            via_eua=any(p in AEROPORTOS_EUA or (b.tipo == "via_eua" and p in (b.conexoes or [])) for p in pontos),
             pontos_conexao=pontos,
         ))
     # Descarta resultados sem preço (Google às vezes devolve 0)
@@ -207,6 +235,13 @@ def conectar() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    colunas = {r["name"] for r in con.execute("PRAGMA table_info(cotacoes)")}
+    if "regiao" not in colunas:
+        con.execute("ALTER TABLE cotacoes ADD COLUMN regiao TEXT")
+        for r in con.execute("SELECT id, rota FROM cotacoes").fetchall():
+            pontos = (r["rota"] or "").split(" > ")[1:-1]
+            con.execute("UPDATE cotacoes SET regiao=? WHERE id=?", (regiao_conexao(pontos), r["id"]))
+        con.commit()
     return con
 
 
@@ -215,12 +250,13 @@ def gravar(con: sqlite3.Connection, ofertas: list[Oferta], pax: int, agora: date
     con.executemany(
         """INSERT INTO cotacoes (coletado_em, dia, chave, tipo, origem, destino, volta_de,
            data_ida, data_volta, preco_total, preco_pp, cias, rota, paradas, duracao_min,
-           via_eua, trechos, url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+           via_eua, trechos, url, regiao) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         [(agora.isoformat(timespec="seconds"), dia, o.busca.chave, o.busca.tipo, o.busca.origem,
           o.busca.destino, o.busca.volta_de, o.busca.data_ida, o.busca.data_volta,
           o.preco_total, round(o.preco_total / (o.busca.adultos + o.busca.criancas
                                if o.busca.adultos is not None else pax), 2), ", ".join(o.cias), o.rota, o.paradas,
-          o.duracao_min, int(o.via_eua), json.dumps(o.trechos, ensure_ascii=False), o.url)
+          o.duracao_min, int(o.via_eua), json.dumps(o.trechos, ensure_ascii=False), o.url,
+          regiao_conexao(o.pontos_conexao))
          for o in ofertas],
     )
     con.commit()
@@ -269,7 +305,7 @@ def sinal(atual: float, serie: list[float], alvo_total: float, queda_pct: float)
     return "MONITORAR", "sem gatilho de compra hoje"
 
 
-PRINCIPAIS = "tipo IN ('via_eua','qualquer','open_jaw')"
+PRINCIPAIS = "tipo IN ('via_eua','qualquer','open_jaw','europa','oriente_medio')"
 
 
 def secao_tecnicas(con, cfg: dict, dia: str, pax: int) -> list[str]:
@@ -366,6 +402,19 @@ def montar_relatorio(con, cfg: dict, dia: str) -> tuple[str, str, str]:
         linhas_tab.append((nome, of, s))
         if not resumo_assunto:
             resumo_assunto = f"{brl(of['preco_total'])} ({s})"
+
+    # Melhor por região de conexão
+    md.append("## Melhor por região de conexão (hoje)")
+    md.append("| Região | Total (3) | Por pessoa | Cias | Ida | Sai do Japão | Rota de ida | Duração da ida |")
+    md.append("|---|---|---|---|---|---|---|---|")
+    regs = con.execute(f"""SELECT regiao, MIN(preco_total) m FROM cotacoes WHERE dia=? AND {PRINCIPAIS}
+                          AND regiao IS NOT NULL GROUP BY regiao ORDER BY m""", (dia,)).fetchall()
+    for rg in regs:
+        r = con.execute(f"SELECT * FROM cotacoes WHERE dia=? AND {PRINCIPAIS} AND regiao=? "
+                        "ORDER BY preco_total, duracao_min LIMIT 1", (dia, rg["regiao"])).fetchone()
+        md.append(f"| {rg['regiao']} | {brl(r['preco_total'])} | {brl(r['preco_total'] / pax)} | {r['cias']} | "
+                  f"{ddmm(r['data_ida'])} | {ddmm(r['data_volta'])} | {r['rota']} | {hm(r['duracao_min'])} |")
+    md.append("Europa e Oriente Médio são buscados numa grade de datas reduzida (ver config.toml).\n")
 
     # Matrizes de datas flexíveis (ida x saída do Japão)
     inicio = v.get("ferias_inicio", v["data_ida_preferida"])
@@ -489,6 +538,8 @@ def main() -> None:
     ap.add_argument("--rapido", action="store_true", help="poucas buscas, para teste")
     ap.add_argument("--relatorio", action="store_true", help="não coleta; só refaz o relatório")
     ap.add_argument("--sem-envio", action="store_true", help="não envia e-mail/Telegram")
+    ap.add_argument("--somente", nargs="+", metavar="TIPO",
+                    help="roda só estes tipos de busca (ex.: europa oriente_medio via_eua qualquer)")
     args = ap.parse_args()
 
     cfg = tomllib.loads(Path(args.config).read_text(encoding="utf-8"))
@@ -498,6 +549,8 @@ def main() -> None:
 
     if not args.relatorio:
         buscas = montar_buscas(cfg, rapido=args.rapido)
+        if args.somente:
+            buscas = [b for b in buscas if b.tipo in args.somente]
         print(f"Executando {len(buscas)} buscas...")
         total = 0
         for i, b in enumerate(buscas, 1):
