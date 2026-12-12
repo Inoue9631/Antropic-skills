@@ -18,13 +18,19 @@ origens = ["GRU"]                 # VCP testado em 12/12/2026: sem resultados co
 destinos = ["HND", "NRT"]         # Haneda (mais perto de Tóquio) e Narita
 
 # Datas de ida: 26/06 é a preferida (início das férias)
-datas_ida = ["2027-06-26", "2027-06-27"]
+# Datas flexíveis: até 3 dias antes/depois das datas sugeridas.
+# Ida antes de 26/06 exige folga extra (marcado no relatório).
+datas_ida = ["2027-06-23", "2027-06-24", "2027-06-25", "2027-06-26", "2027-06-27", "2027-06-28", "2027-06-29"]
+ferias_inicio = "2027-06-26"
 
 # Datas de volta (saída do Japão). O fuso de Tóquio é +12h em relação a SP:
 #   saída 15/07 -> chega a SP em 16/07
 #   saída 16/07 -> chega a SP em 17/07 (PREFERIDA)
 #   saída 17/07 -> chega a SP em 18/07 (domingo, alternativa de risco)
-datas_volta = ["2027-07-16", "2027-07-15", "2027-07-17"]
+# Volta limitada a 17/07 (chega 18/07): sair 18 ou 19/07 chegaria em 19/07, dia de trabalho.
+datas_volta = ["2027-07-13", "2027-07-14", "2027-07-15", "2027-07-16", "2027-07-17"]
+# Busca extra com filtro de conexão nos EUA (dobra o número de buscas; a busca livre já marca as rotas via EUA)
+buscar_filtro_eua = true
 data_ida_preferida = "2027-06-26"
 data_volta_preferida = "2027-07-16"
 
@@ -46,7 +52,7 @@ queda_relevante_pct = 5
 
 [execucao]
 tentativas = 3          # o Google às vezes devolve a página sem resultados; tentar de novo
-pausa_segundos = 4
+pausa_segundos = 3
 
 [tecnicas]
 # Mesmo voo com 1 adulto: revela se o "balde" tarifário barato tem menos de 3 lugares

@@ -91,8 +91,9 @@ def montar_buscas(cfg: dict, rapido: bool = False) -> list[Busca]:
             pref = ida == v["data_ida_preferida"] and volta == v["data_volta_preferida"]
             for o in origens:
                 for d in destinos:
-                    buscas.append(Busca(f"eua|{o}-{d}|{ida}|{volta}", "via_eua", o, d, d,
-                                        ida, volta, v["hubs_eua"], pref))
+                    if v.get("buscar_filtro_eua", True):
+                        buscas.append(Busca(f"eua|{o}-{d}|{ida}|{volta}", "via_eua", o, d, d,
+                                            ida, volta, v["hubs_eua"], pref))
                     if v.get("comparar_outras_rotas", True):
                         buscas.append(Busca(f"livre|{o}-{d}|{ida}|{volta}", "qualquer", o, d, d,
                                             ida, volta, None, pref))
@@ -321,6 +322,8 @@ def montar_relatorio(con, cfg: dict, dia: str) -> tuple[str, str, str]:
     blocos = [
         ("Melhor geral (qualquer rota)", P, ()),
         ("Melhor via EUA", f"{P} AND via_eua=1", ()),
+        ("Melhor sem folga extra (ida a partir do início das férias)",
+         f"{P} AND data_ida>=?", (v.get("ferias_inicio", v["data_ida_preferida"]),)),
         ("Melhor nas datas preferidas (ida 26/06, volta 16/07, chegada 17/07)",
          f"{P} AND data_ida=? AND data_volta=?", (v["data_ida_preferida"], v["data_volta_preferida"])),
         ("Melhor via EUA nas datas preferidas", f"{P} AND via_eua=1 AND data_ida=? AND data_volta=?",
@@ -364,21 +367,29 @@ def montar_relatorio(con, cfg: dict, dia: str) -> tuple[str, str, str]:
         if not resumo_assunto:
             resumo_assunto = f"{brl(of['preco_total'])} ({s})"
 
-    # Tabela por combinação de datas
-    md.append("## Menor preço por combinação de datas (hoje)")
-    md.append("| Ida | Volta (sai do Japão) | Chega em SP | Via EUA | Qualquer rota | Open-jaw (volta KIX) |")
-    md.append("|---|---|---|---|---|---|")
-    combos = con.execute(f"SELECT DISTINCT data_ida, data_volta FROM cotacoes WHERE dia=? AND {PRINCIPAIS} "
-                         "ORDER BY data_ida, data_volta", (dia,)).fetchall()
-    for c in combos:
-        cel = []
-        for tipo_sql in ("via_eua=1", "tipo='qualquer'", "tipo='open_jaw'"):
-            r = con.execute(f"SELECT MIN(preco_total) m FROM cotacoes WHERE dia=? AND data_ida=? AND data_volta=? "
-                            f"AND {PRINCIPAIS} AND {tipo_sql}",
-                            (dia, c["data_ida"], c["data_volta"])).fetchone()
-            cel.append(brl(r["m"]) if r and r["m"] else "-")
-        chega = (date.fromisoformat(c["data_volta"]) + timedelta(days=1)).strftime("%d/%m")
-        md.append(f"| {ddmm(c['data_ida'])} | {ddmm(c['data_volta'])} | ~{chega} | {cel[0]} | {cel[1]} | {cel[2]} |")
+    # Matrizes de datas flexíveis (ida x saída do Japão)
+    inicio = v.get("ferias_inicio", v["data_ida_preferida"])
+    idas = [r[0] for r in con.execute(f"SELECT DISTINCT data_ida FROM cotacoes WHERE dia=? AND {PRINCIPAIS} ORDER BY 1", (dia,))]
+    voltas = [r[0] for r in con.execute(f"SELECT DISTINCT data_volta FROM cotacoes WHERE dia=? AND {PRINCIPAIS} ORDER BY 1", (dia,))]
+    for titulo_m, filtro in (("via EUA", "via_eua=1"), ("qualquer rota", "1=1")):
+        celulas = {(r["data_ida"], r["data_volta"]): r["m"] for r in con.execute(
+            f"SELECT data_ida, data_volta, MIN(preco_total) m FROM cotacoes WHERE dia=? AND {PRINCIPAIS} AND {filtro} "
+            "GROUP BY data_ida, data_volta", (dia,))}
+        if not celulas:
+            continue
+        minimo = min(celulas.values())
+        md.append(f"## Datas flexíveis: menor total da família, {titulo_m} (hoje)")
+        md.append("Linhas: dia da ida. Colunas: saída do Japão (chega a SP no dia seguinte). ★ = menor da matriz; "
+                  "* = ida antes do início das férias (exige folga).")
+        md.append("| Ida \\ Volta | " + " | ".join(f"{ddmm(x)} (chega {ddmm((date.fromisoformat(x) + timedelta(days=1)).isoformat())})" for x in voltas) + " |")
+        md.append("|---|" + "---|" * len(voltas))
+        for i in idas:
+            cels = []
+            for x in voltas:
+                m = celulas.get((i, x))
+                cels.append("-" if m is None else (f"**{brl(m)}** ★" if m == minimo else brl(m)))
+            md.append(f"| {ddmm(i)}{'*' if i < inicio else ''} | " + " | ".join(cels) + " |")
+        md.append("")
 
     md += [""] + secao_tecnicas(con, cfg, dia, pax)
 

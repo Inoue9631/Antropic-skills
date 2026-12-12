@@ -53,6 +53,13 @@
       <span class="jp-badge neutral" data-draw="sinal" data-cat="eua" data-source="resumo" data-field="sinal" data-where="categoria=eua">—</span>
       <span class="jp-line" data-draw="detalhe" data-cat="eua">—</span>
     </div>
+    <div class="jp-card" id="card-ferias" data-embeddable>
+      <h3>Melhor sem folga extra (ida a partir de 26/06)</h3>
+      <span class="jp-big dash-skeleton" data-draw="preco" data-cat="ferias" data-source="resumo" data-field="preco_total" data-where="categoria=ferias">—</span>
+      <span class="jp-line"><span data-draw="pp" data-cat="ferias" data-source="resumo" data-field="preco_pp" data-where="categoria=ferias">—</span> por pessoa · <span data-draw="var" data-cat="ferias" data-source="resumo" data-field="variacao" data-where="categoria=ferias">—</span></span>
+      <span class="jp-badge neutral" data-draw="sinal" data-cat="ferias" data-source="resumo" data-field="sinal" data-where="categoria=ferias">—</span>
+      <span class="jp-line" data-draw="detalhe" data-cat="ferias">—</span>
+    </div>
     <div class="jp-card" id="card-pref" data-embeddable>
       <h3>Datas preferidas: ida 26/06, volta 16/07 (chega 17/07)</h3>
       <span class="jp-big dash-skeleton" data-draw="preco" data-cat="pref" data-source="resumo" data-field="preco_total" data-where="categoria=pref">—</span>
@@ -80,15 +87,25 @@
     <p class="jp-note">Um ponto por dia de coleta. A linha ganha forma conforme o histórico cresce.</p>
   </section>
 
-  <section id="grade" class="jp-panel" data-embeddable>
-    <h2>Menor preço por combinação de datas (coleta mais recente)</h2>
-    <div class="jp-wrap">
-      <table data-source="grade" data-row-key="combo">
-        <thead><tr><th data-field="ida">Ida</th><th data-field="volta">Sai do Japão</th><th data-field="chega">Chega a SP</th><th class="n" data-field="via_eua">Via EUA</th><th class="n" data-field="livre">Qualquer rota</th></tr></thead>
-        <tbody data-draw="grade"></tbody>
-      </table>
+  <section id="datas" class="jp-panel" data-embeddable>
+    <h2>Datas flexíveis: menor total da família por ida × volta (coleta mais recente)</h2>
+    <div class="jp-legend">
+      <label>Rota <select class="dash-select" id="modo-matriz" aria-label="Rota da matriz"><option value="e">Via EUA</option><option value="l">Qualquer rota</option></select></label>
+      <span>Mais escuro = mais barato · em negrito, o menor da matriz · * ida antes das férias (exige folga)</span>
     </div>
-    <p class="jp-note">A volta "ganha" um dia: Tóquio está 12h à frente de São Paulo. Chegar em 18/07 (domingo) deixa pouca margem antes da segunda-feira.</p>
+      <div class="jp-wrap" data-modo="e">
+        <table data-source="matriz" data-row-key="ida">
+          <thead><tr><th data-field="ida">Ida ↓ · sai do Japão →</th><th class="n" data-field="e0713">13/07<br><small>chega 14/07</small></th><th class="n" data-field="e0714">14/07<br><small>chega 15/07</small></th><th class="n" data-field="e0715">15/07<br><small>chega 16/07</small></th><th class="n" data-field="e0716">16/07<br><small>chega 17/07</small></th><th class="n" data-field="e0717">17/07<br><small>chega 18/07</small></th></tr></thead>
+          <tbody data-draw="matriz" data-modo="e"></tbody>
+        </table>
+      </div>
+      <div class="jp-wrap" data-modo="l" hidden>
+        <table data-source="matriz" data-row-key="ida">
+          <thead><tr><th data-field="ida">Ida ↓ · sai do Japão →</th><th class="n" data-field="l0713">13/07<br><small>chega 14/07</small></th><th class="n" data-field="l0714">14/07<br><small>chega 15/07</small></th><th class="n" data-field="l0715">15/07<br><small>chega 16/07</small></th><th class="n" data-field="l0716">16/07<br><small>chega 17/07</small></th><th class="n" data-field="l0717">17/07<br><small>chega 18/07</small></th></tr></thead>
+          <tbody data-draw="matriz" data-modo="l"></tbody>
+        </table>
+      </div>
+    <p class="jp-note">Até 3 dias antes e depois das datas sugeridas. Tóquio está 12h à frente de SP: quem sai do Japão chega no dia seguinte. A volta vai no máximo até 17/07 (chega 18/07, domingo), porque 19/07 é dia de trabalho.</p>
   </section>
 
   <section id="ofertas" class="jp-panel" data-embeddable>
@@ -165,6 +182,7 @@ dash.calc('resumo', {
     const cats = {
       geral: (r) => principais(r),
       eua: (r) => principais(r) && r.via_eua,
+      ferias: (r) => principais(r) && r.data_ida >= '2027-06-26',
       pref: (r) => principais(r) && r.data_ida === '2027-06-26' && r.data_volta === '2027-07-16',
       eua_pref: (r) => principais(r) && r.via_eua && r.data_ida === '2027-06-26' && r.data_volta === '2027-07-16',
     };
@@ -208,23 +226,23 @@ dash.calc('serie', {
   },
 });
 
-dash.calc('grade', {
-  title: 'Grade de datas',
-  description: 'Menor total da família por par de datas na coleta mais recente; a chegada a SP é um dia depois da saída do Japão.',
+dash.calc('matriz', {
+  title: 'Matriz de datas flexíveis',
+  description: 'Menor total da família para cada dia de ida (linhas) e de saída do Japão (colunas) na coleta mais recente: colunas e… só via EUA, colunas l… qualquer rota.',
   inputs: ['cotacoes'],
   fn: (cotacoes) => {
     const hoje = d3.max(cotacoes, (r) => r.dia);
-    const h = cotacoes.filter((r) => r.dia === hoje && ['via_eua', 'qualquer'].includes(r.tipo));
-    const pares = d3.sort([...new Set(h.map((r) => r.data_ida + '|' + r.data_volta))]);
-    return pares.map((p) => {
-      const [ida, volta] = p.split('|');
-      const doPar = h.filter((r) => r.data_ida === ida && r.data_volta === volta);
-      const chega = new Date(volta + 'T12:00:00Z'); chega.setUTCDate(chega.getUTCDate() + 1);
-      return {
-        combo: p, ida, volta, chega: chega.toISOString().slice(0, 10),
-        via_eua: d3.min(doPar.filter((r) => r.via_eua), (r) => r.preco_total) ?? null,
-        livre: d3.min(doPar, (r) => r.preco_total) ?? null,
-      };
+    const h = cotacoes.filter((r) => r.dia === hoje && ['via_eua', 'qualquer', 'open_jaw'].includes(r.tipo));
+    const voltas = ['2027-07-13', '2027-07-14', '2027-07-15', '2027-07-16', '2027-07-17'];
+    return d3.sort([...new Set(h.map((r) => r.data_ida))]).map((ida) => {
+      const linha = { ida, folga: ida < '2027-06-26' };
+      voltas.forEach((v) => {
+        const par = h.filter((r) => r.data_ida === ida && r.data_volta === v);
+        const k = v.slice(5, 7) + v.slice(8, 10);
+        linha['e' + k] = d3.min(par.filter((r) => r.via_eua), (r) => r.preco_total) ?? null;
+        linha['l' + k] = d3.min(par, (r) => r.preco_total) ?? null;
+      });
+      return linha;
     });
   },
 });
@@ -339,6 +357,10 @@ dash.draw('grafico', (el) => {
   }).on('pointerleave', () => { tip.hidden = true; });
 });
 
+document.querySelectorAll('#modo-matriz').forEach((sel) => sel.addEventListener('change', () => {
+  document.querySelectorAll('#datas [data-modo]').forEach((w) => { if (w.tagName === 'DIV') w.hidden = w.dataset.modo !== sel.value; });
+}));
+
 const linhas = (el, src, cols) => {
   const s = dash.data(src);
   el.replaceChildren();
@@ -347,13 +369,24 @@ const linhas = (el, src, cols) => {
   return s.data;
 };
 
-dash.draw('grade', (el) => {
-  const rows = linhas(el, 'grade', [1, 2, 3, 4, 5]); if (!rows) return;
-  const melhor = d3.min(rows, (r) => r.livre);
+dash.draw('matriz', (el) => {
+  const modo = el.dataset.modo;
+  const rows = linhas(el, 'matriz', [1, 2, 3, 4, 5, 6]); if (!rows) return;
+  const ks = ['0713', '0714', '0715', '0716', '0717'].map((k) => modo + k);
+  const vals = rows.flatMap((r) => ks.map((k) => r[k])).filter((v) => v != null);
+  const [lo, hi] = d3.extent(vals);
   rows.forEach((r) => {
-    const tr = el.insertRow(); tr.dataset.key = encodeURIComponent(r.combo);
-    [dm(r.ida), dm(r.volta), dm(r.chega)].forEach((t) => { tr.insertCell().textContent = t; });
-    [r.via_eua, r.livre].forEach((v) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = brl(v); if (v === melhor) td.style.fontWeight = '600'; });
+    const tr = el.insertRow(); tr.dataset.key = encodeURIComponent(r.ida);
+    tr.insertCell().textContent = dm(r.ida) + (r.folga ? '*' : '');
+    ks.forEach((k) => {
+      const td = tr.insertCell(); td.className = 'n'; const v = r[k];
+      td.textContent = v == null ? '—' : brl(v);
+      if (v != null && hi > lo) {
+        const t = 1 - (v - lo) / (hi - lo);
+        td.style.background = `color-mix(in srgb, ${dash.colors[0]} ${Math.round(8 + t * 45)}%, transparent)`;
+      }
+      if (v === lo) td.style.fontWeight = '600';
+    });
   });
 });
 
