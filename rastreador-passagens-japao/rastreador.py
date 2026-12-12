@@ -157,7 +157,7 @@ def executar_busca(b: Busca, cfg: dict) -> list[Oferta]:
             break
         except Exception as e:  # página sem resultados / bloqueio momentâneo
             ultimo_erro = e
-            time.sleep(ex.get("pausa_segundos", 4) * (tentativa + 1))
+            time.sleep(ex.get("pausa_segundos", 4) + 2 * tentativa)
     else:
         print(f"  ! falhou: {b.chave} ({ultimo_erro})", file=sys.stderr)
         return []
