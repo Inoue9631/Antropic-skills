@@ -1,0 +1,397 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.jp { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.jp h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.jp h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.jp-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 0; }
+.jp-take { font-size: var(--cds-font-size-body); margin: var(--cds-gap-sm) 0 0; max-width: 70ch; }
+.jp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cds-gap-md); }
+.jp-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+.jp-card h3 { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.jp-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.jp-line { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.jp-badge { display: inline-block; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; width: fit-content; }
+.jp-badge.ok { color: var(--color-ok); } .jp-badge.warn { color: var(--color-warn); } .jp-badge.bad { color: var(--color-bad); } .jp-badge.neutral { color: var(--color-fg-muted); }
+.jp-good { color: var(--color-ok); } .jp-badv { color: var(--color-bad); }
+.jp-panel { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.jp-chart { position: relative; min-height: 240px; }
+.jp-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+.jp-chart .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.jp-wrap { overflow-x: auto; }
+.jp table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.jp th, .jp td { text-align: left; padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); }
+.jp th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.jp td.n, .jp th.n { text-align: right; }
+.jp-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-sm) 0 0; }
+.jp-legend { display: flex; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); flex-wrap: wrap; }
+.jp-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.jp details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.jp details li { margin: var(--cds-gap-xs) 0; }
+.jp a { color: inherit; }
+</style>
+
+<div class="jp">
+  <header id="topo">
+    <h1>Rastreador de passagens São Paulo → Tóquio · julho de 2027</h1>
+    <p class="jp-sub">2 adultos + 1 criança · ida e volta, econômica · totais em reais (Google Flights) · coleta de <span data-draw="dia" data-source="cotacoes" data-field="dia" class="dash-skeleton">—</span></p>
+    <p class="jp-take">Hoje o menor preço para a família é <b data-draw="take-preco" data-source="resumo" data-field="preco_total" data-where="categoria=geral" class="dash-skeleton">—</b>, <span data-draw="take-dif" data-source="resumo" data-field="dif_alvo" data-where="categoria=geral">—</span> <span data-draw="take-alvo">—</span> Sinal do dia: <b data-draw="take-sinal" data-source="resumo" data-field="sinal" data-where="categoria=geral">—</b>.</p>
+  </header>
+
+  <section id="destaques" class="jp-cards">
+    <div class="jp-card" id="card-geral" data-embeddable>
+      <h3>Melhor geral (qualquer rota)</h3>
+      <span class="jp-big dash-skeleton" data-draw="preco" data-cat="geral" data-source="resumo" data-field="preco_total" data-where="categoria=geral">—</span>
+      <span class="jp-line"><span data-draw="pp" data-cat="geral" data-source="resumo" data-field="preco_pp" data-where="categoria=geral">—</span> por pessoa · <span data-draw="var" data-cat="geral" data-source="resumo" data-field="variacao" data-where="categoria=geral">—</span></span>
+      <span class="jp-badge neutral" data-draw="sinal" data-cat="geral" data-source="resumo" data-field="sinal" data-where="categoria=geral">—</span>
+      <span class="jp-line" data-draw="detalhe" data-cat="geral">—</span>
+    </div>
+    <div class="jp-card" id="card-eua" data-embeddable>
+      <h3>Melhor via EUA</h3>
+      <span class="jp-big dash-skeleton" data-draw="preco" data-cat="eua" data-source="resumo" data-field="preco_total" data-where="categoria=eua">—</span>
+      <span class="jp-line"><span data-draw="pp" data-cat="eua" data-source="resumo" data-field="preco_pp" data-where="categoria=eua">—</span> por pessoa · <span data-draw="var" data-cat="eua" data-source="resumo" data-field="variacao" data-where="categoria=eua">—</span></span>
+      <span class="jp-badge neutral" data-draw="sinal" data-cat="eua" data-source="resumo" data-field="sinal" data-where="categoria=eua">—</span>
+      <span class="jp-line" data-draw="detalhe" data-cat="eua">—</span>
+    </div>
+    <div class="jp-card" id="card-pref" data-embeddable>
+      <h3>Datas preferidas: ida 26/06, volta 16/07 (chega 17/07)</h3>
+      <span class="jp-big dash-skeleton" data-draw="preco" data-cat="pref" data-source="resumo" data-field="preco_total" data-where="categoria=pref">—</span>
+      <span class="jp-line"><span data-draw="pp" data-cat="pref" data-source="resumo" data-field="preco_pp" data-where="categoria=pref">—</span> por pessoa · <span data-draw="var" data-cat="pref" data-source="resumo" data-field="variacao" data-where="categoria=pref">—</span></span>
+      <span class="jp-badge neutral" data-draw="sinal" data-cat="pref" data-source="resumo" data-field="sinal" data-where="categoria=pref">—</span>
+      <span class="jp-line" data-draw="detalhe" data-cat="pref">—</span>
+    </div>
+    <div class="jp-card" id="card-eua-pref" data-embeddable>
+      <h3>Via EUA nas datas preferidas</h3>
+      <span class="jp-big dash-skeleton" data-draw="preco" data-cat="eua_pref" data-source="resumo" data-field="preco_total" data-where="categoria=eua_pref">—</span>
+      <span class="jp-line"><span data-draw="pp" data-cat="eua_pref" data-source="resumo" data-field="preco_pp" data-where="categoria=eua_pref">—</span> por pessoa · <span data-draw="var" data-cat="eua_pref" data-source="resumo" data-field="variacao" data-where="categoria=eua_pref">—</span></span>
+      <span class="jp-badge neutral" data-draw="sinal" data-cat="eua_pref" data-source="resumo" data-field="sinal" data-where="categoria=eua_pref">—</span>
+      <span class="jp-line" data-draw="detalhe" data-cat="eua_pref">—</span>
+    </div>
+  </section>
+
+  <section id="evolucao" class="jp-panel" data-embeddable>
+    <h2>Evolução do menor preço da família, por dia de coleta</h2>
+    <div class="jp-legend">
+      <span><i class="jp-sw" data-draw="sw0"></i>Qualquer rota</span>
+      <span><i class="jp-sw" data-draw="sw1"></i>Via EUA</span>
+      <span>– – Preço-alvo (R$ 27.000 para os 3)</span>
+    </div>
+    <div class="jp-chart" data-draw="grafico" data-source="serie"></div>
+    <p class="jp-note">Um ponto por dia de coleta. A linha ganha forma conforme o histórico cresce.</p>
+  </section>
+
+  <section id="grade" class="jp-panel" data-embeddable>
+    <h2>Menor preço por combinação de datas (coleta mais recente)</h2>
+    <div class="jp-wrap">
+      <table data-source="grade" data-row-key="combo">
+        <thead><tr><th data-field="ida">Ida</th><th data-field="volta">Sai do Japão</th><th data-field="chega">Chega a SP</th><th class="n" data-field="via_eua">Via EUA</th><th class="n" data-field="livre">Qualquer rota</th></tr></thead>
+        <tbody data-draw="grade"></tbody>
+      </table>
+    </div>
+    <p class="jp-note">A volta "ganha" um dia: Tóquio está 12h à frente de São Paulo. Chegar em 18/07 (domingo) deixa pouca margem antes da segunda-feira.</p>
+  </section>
+
+  <section id="ofertas" class="jp-panel" data-embeddable>
+    <h2>As 10 opções mais baratas de hoje</h2>
+    <div class="jp-wrap">
+      <table data-source="cotacoes" data-row-key="id">
+        <thead><tr><th data-field="data_ida">Ida</th><th data-field="data_volta">Volta</th><th data-field="rota">Rota de ida</th><th data-field="cias">Cias</th><th data-field="duracao_min">Duração da ida</th><th class="n" data-field="preco_total">Total</th><th class="n" data-field="preco_pp">Por pessoa</th><th>Link</th></tr></thead>
+        <tbody data-draw="ofertas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tecnicas" class="jp-cards">
+    <div class="jp-panel" id="balde" data-embeddable>
+      <h2>Teste do balde: 1 passageiro × família</h2>
+      <div class="jp-wrap">
+        <table data-source="balde" data-row-key="destino">
+          <thead><tr><th data-field="destino">Destino</th><th class="n" data-field="um">1 adulto</th><th class="n" data-field="familia">Média/pessoa (3)</th><th class="n" data-field="dif_pct">1 adulto mais barato (%)</th></tr></thead>
+          <tbody data-draw="balde"></tbody>
+        </table>
+      </div>
+      <p class="jp-note">Se 1 pessoa paga 8% ou mais abaixo da média da família, a classe tarifária barata tem menos de 3 lugares: vale dividir em 2 reservas no mesmo voo.</p>
+    </div>
+    <div class="jp-panel" id="separados" data-embeddable>
+      <h2>Bilhetes separados via hub nos EUA</h2>
+      <div class="jp-wrap">
+        <table data-source="separados" data-row-key="hub">
+          <thead><tr><th data-field="hub">Hub</th><th class="n" data-field="br">GRU↔hub</th><th class="n" data-field="jp">hub↔Japão</th><th class="n" data-field="soma">Soma</th><th class="n" data-field="vs_unico">vs. bilhete único</th></tr></thead>
+          <tbody data-draw="separados"></tbody>
+        </table>
+      </div>
+      <p class="jp-note">Só compensa com economia acima de ~R$ 4–5 mil. Exige pernoite ou 6h de conexão, recheque das malas e visto americano para os 3.</p>
+    </div>
+  </section>
+
+  <section id="regras" class="jp-panel">
+    <details>
+      <summary>Como ler os sinais e o que fazer</summary>
+      <ul>
+        <li><b>COMPRAR</b>: total igual ou abaixo do alvo de R$ 27.000 (R$ 9.000 por pessoa). Compre e use as 24h de arrependimento (ANAC, Res. 400 art. 11; regra do DOT nos voos que tocam os EUA) para recomprar se cair mais.</li>
+        <li><b>ATENÇÃO</b>: menor preço já registrado, ou queda de 5% ou mais desde a coleta anterior. Confira no site da cia e nos programas de milhas.</li>
+        <li><b>MONITORAR</b>: nenhum gatilho hoje.</li>
+        <li><b>AGUARDAR</b>: mais de 8% acima da mediana das últimas coletas (a partir de 7 dias de histórico).</li>
+        <li><b>Criança:</b> a busca automática com criança no Google Flights devolve tarifas distorcidas, por isso os valores são de 3 adultos, um teto. A tarifa infantil (2 a 11 anos) costuma ficar entre 75% e 100% da adulta: confirme na cia antes de pagar.</li>
+        <li><b>Visto:</b> conexão nos EUA exige visto americano válido para os 3. Para turismo no Japão, brasileiros são isentos de visto.</li>
+        <li><b>Checagem manual semanal:</b> emissão com milhas (Smiles, LATAM Pass, AAdvantage/JAL, United/ANA) e transferências bonificadas da Livelo/Esfera; volta por Osaka (open-jaw); preço em reais no site da cia (sem IOF, parcelado).</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<script>
+/* Referências fixas escolhidas para esta viagem */
+window.JP = { alvoTotal: 27000, alvoPP: 9000 };
+window.JP.brl = (v) => v == null || isNaN(v) ? '—' : 'R$ ' + d3.format(',.0f')(v).replace(/,/g, '.');
+window.JP.dm = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '—';
+window.JP.hm = (m) => m == null ? '—' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0');
+
+dash.loader('cotacoes', {
+  description: 'Lê as linhas do arquivo exportado (rows) e converte preços e durações em números.',
+  fn: ({ answer }) => ({
+    data: (answer.rows || []).map((r) => ({ ...r, preco_total: +r.preco_total, preco_pp: +r.preco_pp, duracao_min: +r.duracao_min, paradas: +r.paradas, via_eua: r.via_eua === true || r.via_eua === 'true' || r.via_eua === 1 })),
+    meta: answer.meta || [],
+  }),
+});
+
+dash.calc('resumo', {
+  title: 'Destaques do dia e sinal de compra',
+  description: 'Melhor oferta da coleta mais recente em cada categoria, com variação desde a coleta anterior, menor valor já visto e o sinal de compra.',
+  inputs: ['cotacoes'],
+  fn: (cotacoes) => {
+    const alvoTotal = 27000, pax = 3, quedaPct = 5;
+    const principais = (r) => ['via_eua', 'qualquer', 'open_jaw'].includes(r.tipo);
+    const cats = {
+      geral: (r) => principais(r),
+      eua: (r) => principais(r) && r.via_eua,
+      pref: (r) => principais(r) && r.data_ida === '2027-06-26' && r.data_volta === '2027-07-16',
+      eua_pref: (r) => principais(r) && r.via_eua && r.data_ida === '2027-06-26' && r.data_volta === '2027-07-16',
+    };
+    const dias = [...new Set(cotacoes.map((r) => r.dia))].sort();
+    const hoje = dias[dias.length - 1];
+    return Object.entries(cats).map(([categoria, f]) => {
+      const sel = cotacoes.filter(f);
+      const serie = dias.map((d) => d3.min(sel.filter((r) => r.dia === d), (r) => r.preco_total)).filter((v) => v != null);
+      const melhor = sel.filter((r) => r.dia === hoje).sort((a, b) => a.preco_total - b.preco_total || a.duracao_min - b.duracao_min)[0];
+      if (!melhor) return { categoria, preco_total: null };
+      const atual = melhor.preco_total;
+      const anterior = serie.length >= 2 ? serie[serie.length - 2] : null;
+      const minAntes = serie.length >= 2 ? d3.min(serie.slice(0, -1)) : null;
+      let sinal = 'MONITORAR', motivo = 'sem gatilho de compra hoje';
+      if (atual <= alvoTotal) { sinal = 'COMPRAR'; motivo = 'abaixo do preço-alvo'; }
+      else if (minAntes != null && atual < minAntes) { sinal = 'ATENÇÃO'; motivo = 'menor preço já registrado'; }
+      else if (anterior && (anterior - atual) / anterior * 100 >= quedaPct) { sinal = 'ATENÇÃO'; motivo = 'queda relevante desde a coleta anterior'; }
+      else if (serie.length >= 7 && atual > d3.median(serie.slice(-30)) * 1.08) { sinal = 'AGUARDAR'; motivo = 'acima da mediana recente'; }
+      return {
+        categoria, preco_total: atual, preco_pp: Math.round(atual / pax), sinal, motivo,
+        variacao: anterior == null ? null : atual - anterior, minimo: d3.min(serie),
+        dif_alvo: Math.abs(atual - alvoTotal), acima_do_alvo: atual > alvoTotal,
+        cias: melhor.cias, rota: melhor.rota, data_ida: melhor.data_ida, data_volta: melhor.data_volta,
+        duracao_min: melhor.duracao_min, url: melhor.url,
+      };
+    });
+  },
+});
+
+dash.calc('serie', {
+  title: 'Menor preço por dia de coleta',
+  description: 'Menor total da família em cada dia de coleta, em qualquer rota e só via EUA.',
+  inputs: ['cotacoes'],
+  fn: (cotacoes) => {
+    const principais = cotacoes.filter((r) => ['via_eua', 'qualquer', 'open_jaw'].includes(r.tipo));
+    return d3.sort([...new Set(principais.map((r) => r.dia))]).map((dia) => ({
+      dia,
+      geral: d3.min(principais.filter((r) => r.dia === dia), (r) => r.preco_total),
+      via_eua: d3.min(principais.filter((r) => r.dia === dia && r.via_eua), (r) => r.preco_total) ?? null,
+    }));
+  },
+});
+
+dash.calc('grade', {
+  title: 'Grade de datas',
+  description: 'Menor total da família por par de datas na coleta mais recente; a chegada a SP é um dia depois da saída do Japão.',
+  inputs: ['cotacoes'],
+  fn: (cotacoes) => {
+    const hoje = d3.max(cotacoes, (r) => r.dia);
+    const h = cotacoes.filter((r) => r.dia === hoje && ['via_eua', 'qualquer'].includes(r.tipo));
+    const pares = d3.sort([...new Set(h.map((r) => r.data_ida + '|' + r.data_volta))]);
+    return pares.map((p) => {
+      const [ida, volta] = p.split('|');
+      const doPar = h.filter((r) => r.data_ida === ida && r.data_volta === volta);
+      const chega = new Date(volta + 'T12:00:00Z'); chega.setUTCDate(chega.getUTCDate() + 1);
+      return {
+        combo: p, ida, volta, chega: chega.toISOString().slice(0, 10),
+        via_eua: d3.min(doPar.filter((r) => r.via_eua), (r) => r.preco_total) ?? null,
+        livre: d3.min(doPar, (r) => r.preco_total) ?? null,
+      };
+    });
+  },
+});
+
+dash.calc('balde', {
+  title: 'Teste do balde',
+  description: 'Preço de 1 adulto no mesmo par de datas preferido, comparado com a média por pessoa da família (qualquer rota, saindo de GRU).',
+  inputs: ['cotacoes'],
+  fn: (cotacoes) => {
+    const hoje = d3.max(cotacoes, (r) => r.dia);
+    const h = cotacoes.filter((r) => r.dia === hoje && r.data_ida === '2027-06-26' && r.data_volta === '2027-07-16');
+    return ['HND', 'NRT'].map((destino) => {
+      const um = d3.min(h.filter((r) => r.tipo === 'balde' && r.destino === destino), (r) => r.preco_total) ?? null;
+      const familia = d3.min(h.filter((r) => r.tipo === 'qualquer' && r.destino === destino), (r) => r.preco_pp) ?? null;
+      return { destino, um, familia, dif_pct: um && familia ? Math.round((familia - um) / familia * 100) : null };
+    }).filter((r) => r.um != null);
+  },
+});
+
+dash.calc('separados', {
+  title: 'Bilhetes separados',
+  description: 'Soma de GRU↔hub e hub↔Japão (o destino mais barato) na coleta mais recente, comparada com o melhor bilhete único.',
+  inputs: ['cotacoes'],
+  fn: (cotacoes) => {
+    const hoje = d3.max(cotacoes, (r) => r.dia);
+    const h = cotacoes.filter((r) => r.dia === hoje);
+    const unico = d3.min(h.filter((r) => ['via_eua', 'qualquer', 'open_jaw'].includes(r.tipo)), (r) => r.preco_total);
+    const hubs = [...new Set(h.filter((r) => r.tipo === 'sep_br').map((r) => r.destino))];
+    return d3.sort(hubs.map((hub) => {
+      const br = d3.min(h.filter((r) => r.tipo === 'sep_br' && r.destino === hub), (r) => r.preco_total);
+      const jp = d3.min(h.filter((r) => r.tipo === 'sep_jp' && r.origem === hub), (r) => r.preco_total);
+      return { hub, br, jp, soma: br != null && jp != null ? br + jp : null, vs_unico: br != null && jp != null && unico != null ? br + jp - unico : null };
+    }).filter((r) => r.soma != null), (r) => r.soma);
+  },
+});
+</script>
+
+<script>
+const { brl, dm, hm } = window.JP;
+const linhaDe = (cat) => { const s = dash.data('resumo'); return s.status === 'ok' ? (s.data || []).find((r) => r.categoria === cat) : null; };
+const pronto = (el, ok) => { if (dash.data('resumo').status !== 'loading') el.classList.remove('dash-skeleton'); return ok; };
+
+dash.draw('dia', (el) => {
+  const s = dash.data('cotacoes');
+  if (s.status !== 'loading') el.classList.remove('dash-skeleton');
+  el.textContent = s.status === 'ok' && s.data.length ? d3.utcFormat('%d/%m/%Y')(new Date(d3.max(s.data, (r) => r.dia) + 'T00:00:00Z')) : '—';
+});
+
+dash.draw('take-preco', (el) => { const r = linhaDe('geral'); pronto(el); el.textContent = r && r.preco_total ? brl(r.preco_total) : '—'; });
+dash.draw('take-dif', (el) => { const r = linhaDe('geral'); el.textContent = r && r.preco_total ? brl(r.dif_alvo) : '—'; });
+dash.draw('take-alvo', (el) => {
+  const r = linhaDe('geral');
+  if (!r || !r.preco_total) { el.textContent = '—'; return; }
+  el.textContent = `${r.acima_do_alvo ? 'acima' : 'abaixo'} do preço-alvo de ${brl(window.JP.alvoTotal)}.`;
+});
+dash.draw('take-sinal', (el) => { const r = linhaDe('geral'); el.textContent = r && r.sinal ? r.sinal : '—'; });
+
+dash.draw('preco', (el) => { const r = linhaDe(el.dataset.cat); pronto(el); el.textContent = r && r.preco_total ? brl(r.preco_total) : (dash.data('resumo').status === 'error' ? 'Falhou ao carregar' : '—'); });
+dash.draw('pp', (el) => { const r = linhaDe(el.dataset.cat); el.textContent = r && r.preco_pp ? brl(r.preco_pp) : '—'; });
+dash.draw('var', (el) => {
+  const r = linhaDe(el.dataset.cat);
+  el.classList.remove('jp-good', 'jp-badv');
+  if (!r || r.variacao == null) { el.textContent = 'primeira coleta'; return; }
+  if (r.variacao === 0) { el.textContent = 'estável vs. coleta anterior'; return; }
+  el.classList.add(r.variacao < 0 ? 'jp-good' : 'jp-badv');
+  el.textContent = (r.variacao > 0 ? '+' : '−') + brl(Math.abs(r.variacao)) + ' vs. coleta anterior';
+});
+dash.draw('sinal', (el) => {
+  const r = linhaDe(el.dataset.cat);
+  el.className = 'jp-badge ' + ({ COMPRAR: 'ok', 'ATENÇÃO': 'warn', AGUARDAR: 'bad' }[r && r.sinal] || 'neutral');
+  el.textContent = r && r.sinal ? `${r.sinal} · ${r.motivo}` : '—';
+});
+dash.draw('detalhe', (el) => {
+  const r = linhaDe(el.dataset.cat);
+  if (!r || !r.preco_total) { el.textContent = '—'; return; }
+  el.replaceChildren();
+  el.append(`${r.cias} · ida ${dm(r.data_ida)}, volta ${dm(r.data_volta)} · ${r.rota} (${hm(r.duracao_min)}) · `);
+  if (/^https:\/\//.test(r.url || '')) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'abrir no Google Flights'; el.append(a); }
+});
+
+dash.draw('sw1', (el) => { el.style.background = dash.colors[1]; });
+dash.draw('sw0', (el) => { el.style.background = dash.colors[0]; });
+
+dash.draw('grafico', (el) => {
+  const s = dash.data('serie');
+  el.replaceChildren();
+  if (s.status === 'error') { el.textContent = 'O histórico não carregou.'; return; }
+  if (s.status !== 'ok' || !s.data.length) { el.textContent = '—'; return; }
+  const dados = s.data.map((r) => ({ ...r, d: new Date(r.dia + 'T00:00:00Z') }));
+  const W = el.clientWidth || 600, H = 240, m = { t: 12, r: 16, b: 28, l: 72 };
+  const x = d3.scaleUtc().domain(dados.length > 1 ? d3.extent(dados, (r) => r.d) : [d3.utcDay.offset(dados[0].d, -1), d3.utcDay.offset(dados[0].d, 1)]).range([m.l, W - m.r]);
+  const vals = dados.flatMap((r) => [r.geral, r.via_eua]).filter((v) => v != null).concat([window.JP.alvoTotal]);
+  const y = d3.scaleLinear().domain([d3.min(vals) * 0.95, d3.max(vals) * 1.03]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Menor preço total da família por dia de coleta, qualquer rota e via EUA, com a linha do preço-alvo');
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.min(dados.length, Math.floor(W / 90)))).tickFormat(d3.utcFormat('%d/%m'))).call((g) => g.select('.domain').attr('stroke', 'var(--cds-chart-axis)')).call((g) => g.selectAll('line').attr('stroke', 'var(--cds-chart-axis)'));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => brl(v)).tickSize(-(W - m.l - m.r))).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)'));
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(window.JP.alvoTotal)).attr('y2', y(window.JP.alvoTotal)).style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '5 4');
+  [['geral', 0], ['via_eua', 1]].forEach(([k, i]) => {
+    const pts = dados.filter((r) => r[k] != null);
+    svg.append('path').datum(pts).attr('fill', 'none').style('stroke', dash.colors[i]).attr('stroke-width', 2).attr('d', d3.line().x((r) => x(r.d)).y((r) => y(r[k])));
+    svg.append('g').selectAll('circle').data(pts).join('circle').attr('cx', (r) => x(r.d)).attr('cy', (r) => y(r[k])).attr('r', 4).style('fill', dash.colors[i]);
+  });
+  const tip = document.createElement('div'); tip.className = 'jp-tip'; tip.hidden = true; el.append(tip);
+  svg.on('pointermove', (ev) => {
+    const [px] = d3.pointer(ev);
+    const r = dados[d3.leastIndex(dados, (a) => Math.abs(x(a.d) - px))];
+    tip.textContent = `${d3.utcFormat('%d/%m/%Y')(r.d)} · qualquer rota ${brl(r.geral)} · via EUA ${brl(r.via_eua)}`;
+    tip.hidden = false;
+    const left = Math.min(Math.max(0, x(r.d) - 90), Math.max(0, W - 260));
+    tip.style.left = left + 'px'; tip.style.top = '0px';
+  }).on('pointerleave', () => { tip.hidden = true; });
+});
+
+const linhas = (el, src, cols) => {
+  const s = dash.data(src);
+  el.replaceChildren();
+  if (s.status === 'error') { const tr = el.insertRow(); const td = tr.insertCell(); td.colSpan = cols.length; td.textContent = 'Não carregou.'; return null; }
+  if (s.status !== 'ok') return null;
+  return s.data;
+};
+
+dash.draw('grade', (el) => {
+  const rows = linhas(el, 'grade', [1, 2, 3, 4, 5]); if (!rows) return;
+  const melhor = d3.min(rows, (r) => r.livre);
+  rows.forEach((r) => {
+    const tr = el.insertRow(); tr.dataset.key = encodeURIComponent(r.combo);
+    [dm(r.ida), dm(r.volta), dm(r.chega)].forEach((t) => { tr.insertCell().textContent = t; });
+    [r.via_eua, r.livre].forEach((v) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = brl(v); if (v === melhor) td.style.fontWeight = '600'; });
+  });
+});
+
+dash.draw('ofertas', (el) => {
+  const rows = linhas(el, 'cotacoes', [1, 2, 3, 4, 5, 6, 7, 8]); if (!rows) return;
+  const hoje = d3.max(rows, (r) => r.dia);
+  const vistos = new Set();
+  const top = rows.filter((r) => r.dia === hoje && ['via_eua', 'qualquer'].includes(r.tipo))
+    .sort((a, b) => a.preco_total - b.preco_total || a.duracao_min - b.duracao_min)
+    .filter((r) => { const k = r.data_ida + r.data_volta + r.rota + r.preco_total; if (vistos.has(k)) return false; vistos.add(k); return true; })
+    .slice(0, 10);
+  top.forEach((r) => {
+    const tr = el.insertRow(); tr.dataset.key = encodeURIComponent(r.id);
+    [dm(r.data_ida), dm(r.data_volta), r.rota, r.cias, hm(r.duracao_min)].forEach((t) => { tr.insertCell().textContent = t; });
+    [brl(r.preco_total), brl(r.preco_pp)].forEach((t) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; });
+    const td = tr.insertCell();
+    if (/^https:\/\//.test(r.url || '')) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'abrir'; td.append(a); }
+  });
+});
+
+dash.draw('balde', (el) => {
+  const rows = linhas(el, 'balde', [1, 2, 3, 4]); if (!rows) return;
+  rows.forEach((r) => {
+    const tr = el.insertRow();
+    tr.insertCell().textContent = r.destino;
+    [brl(r.um), brl(r.familia), r.dif_pct == null ? '—' : String(r.dif_pct)].forEach((t) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; });
+  });
+});
+
+dash.draw('separados', (el) => {
+  const rows = linhas(el, 'separados', [1, 2, 3, 4, 5]); if (!rows) return;
+  rows.forEach((r) => {
+    const tr = el.insertRow();
+    tr.insertCell().textContent = r.hub;
+    [brl(r.br), brl(r.jp), brl(r.soma)].forEach((t) => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; });
+    const td = tr.insertCell(); td.className = 'n';
+    td.textContent = r.vs_unico == null ? '—' : (r.vs_unico > 0 ? brl(r.vs_unico) + ' mais caro' : brl(-r.vs_unico) + ' mais barato');
+    td.classList.add(r.vs_unico > 0 ? 'jp-badv' : 'jp-good');
+  });
+});
+</script>
