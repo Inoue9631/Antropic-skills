@@ -1,0 +1,63 @@
+# Configuração do rastreador de passagens São Paulo -> Japão (férias jul/2027)
+# Edite à vontade; o script relê este arquivo a cada execução.
+
+[viagem]
+adultos = 2
+criancas = 1            # criança de 8 anos (tarifa CHD, 2 a 11 anos)
+# Cotar a criança como adulto (teto conservador). A busca com CHD no Google Flights
+# automatizado devolve tarifas distorcidas; confirme o valor CHD real na hora da compra.
+crianca_como_adulto = true
+classe = "economy"      # economy | premium-economy | business
+moeda = "BRL"
+idioma = "pt-BR"
+max_paradas = 2
+max_duracao_horas = 42  # descarta itinerários com conexões longas demais
+
+# Origens e destinos (códigos IATA)
+origens = ["GRU", "VCP"]          # Guarulhos e Viracopos
+destinos = ["HND", "NRT"]         # Haneda (mais perto de Tóquio) e Narita
+
+# Datas de ida: 26/06 é a preferida (início das férias)
+datas_ida = ["2027-06-26", "2027-06-27"]
+
+# Datas de volta (saída do Japão). O fuso de Tóquio é +12h em relação a SP:
+#   saída 15/07 -> chega a SP em 16/07
+#   saída 16/07 -> chega a SP em 17/07 (PREFERIDA)
+#   saída 17/07 -> chega a SP em 18/07 (domingo, alternativa de risco)
+datas_volta = ["2027-07-16", "2027-07-15", "2027-07-17"]
+data_ida_preferida = "2027-06-26"
+data_volta_preferida = "2027-07-16"
+
+# Hubs nos EUA usados no filtro "via EUA"
+hubs_eua = ["DFW", "IAH", "ATL", "JFK", "EWR", "ORD", "LAX", "SFO", "MIA", "SEA", "DTW", "IAD"]
+
+# Também buscar sem restringir a conexão (Oriente Médio/Europa/Etiópia etc.) para comparar
+comparar_outras_rotas = true
+
+# Open-jaw: chegar em Tóquio e voltar por Osaka (ou o contrário). Custa 1 busca por par de datas.
+open_jaw = true
+open_jaw_volta_de = ["KIX"]
+
+[alertas]
+# Preço-alvo de ida e volta POR PESSOA (média = total / 3). Abaixo disso o relatório marca COMPRAR.
+alvo_por_pessoa = 9000   # referência 12/12/2026: ~R$ 10,8 mil/pessoa (AA/JAL), R$ 10,1 mil 1 pax (Air Canada)
+# Considera "queda relevante" quando o menor preço cai pelo menos X% em relação ao dia anterior
+queda_relevante_pct = 5
+
+[execucao]
+tentativas = 5          # o Google às vezes devolve a página sem resultados; tentar de novo
+pausa_segundos = 4
+
+[tecnicas]
+# Mesmo voo com 1 adulto: revela se o "balde" tarifário barato tem menos de 3 lugares
+teste_balde = true
+
+[bilhetes_separados]
+# Posicionamento: GRU<->hub dos EUA num bilhete + hub<->Japão em outro.
+# Datas pensadas para pernoite no hub na ida (26 -> 27/06) e conexão longa/pernoite na volta.
+ativo = true
+hubs = ["MIA", "JFK", "LAX"]
+br_ida = "2027-06-26"     # GRU -> hub (voo noturno, chega 27/06 de manhã)
+jp_ida = "2027-06-27"     # hub -> Japão
+jp_volta = "2027-07-15"   # Japão -> hub (chega no mesmo dia 15/07, fuso)
+br_volta = "2027-07-16"   # hub -> GRU (chega 17/07)
