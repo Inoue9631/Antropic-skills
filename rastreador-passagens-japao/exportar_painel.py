@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exporta o histórico (melhor oferta por busca e por dia) para o painel web.
+"""Exporta o histórico (melhor oferta por busca, por dia e por tipo de rota: via EUA ou não) para o painel web.
 
 Gera dados/painel.json no formato {rows, meta}, que é o arquivo anexado ao painel.
 """
@@ -15,10 +15,10 @@ SQL = """
 SELECT c.dia, c.chave, c.tipo, c.origem, c.destino, c.volta_de, c.data_ida, c.data_volta,
        c.preco_total, c.preco_pp, c.cias, c.rota, c.paradas, c.duracao_min, c.via_eua, c.url, c.trechos
 FROM cotacoes c
-JOIN (SELECT dia, chave, MIN(preco_total) m FROM cotacoes GROUP BY dia, chave) b
-  ON b.dia = c.dia AND b.chave = c.chave AND b.m = c.preco_total
-GROUP BY c.dia, c.chave
-ORDER BY c.dia, c.chave
+JOIN (SELECT dia, chave, via_eua, MIN(preco_total) m FROM cotacoes GROUP BY dia, chave, via_eua) b
+  ON b.dia = c.dia AND b.chave = c.chave AND b.via_eua = c.via_eua AND b.m = c.preco_total
+GROUP BY c.dia, c.chave, c.via_eua
+ORDER BY c.dia, c.chave, c.via_eua
 """
 
 
@@ -28,7 +28,7 @@ def main() -> None:
     rows = []
     for r in con.execute(SQL):
         d = dict(r)
-        d["id"] = f"{d['dia']}|{d['chave']}"
+        d["id"] = f"{d['dia']}|{d['chave']}|{'eua' if d['via_eua'] else 'outra'}"
         d["via_eua"] = bool(d["via_eua"])
         rows.append(d)
     codigo = Path(__file__).read_text(encoding="utf-8")
