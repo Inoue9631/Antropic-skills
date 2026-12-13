@@ -86,6 +86,11 @@ class Parametros:
     max_duracao_h: int = 42
     volta_limite: str | None = None        # não buscar volta depois desta data (ex.: trabalho)
     moeda: str = "BRL"
+    # Estratégias de viajante profissional (ver ANALISE_TECNICAS.md)
+    estrategias: list[str] = field(default_factory=lambda: ["dois_so_ida", "balde", "custo_real"])
+    grupos_posicionamento: list[str] = field(default_factory=list)
+    margem_posicionamento: int = 1
+    cambio_rs_por_iene: float = 0.036
 
     @property
     def pax_total(self) -> int:
@@ -250,3 +255,211 @@ def remover_monitoramento(nome: str) -> None:
     dados = carregar_monitoramentos()
     dados.pop(nome, None)
     MONITORAMENTOS.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+# =========================================================================== estratégias avançadas
+# Traslado até Tóquio a partir de cada aeroporto, em ienes por adulto e por sentido (estimativas;
+# criança paga metade nos trens JR). Usado para comparar o CUSTO REAL entre aeroportos de chegada.
+TRASLADO_IENES = {"HND": 500, "NRT": 3070, "KIX": 14500, "ITM": 14500, "NGO": 11000, "FUK": 23000}
+
+HUBS_POSICIONAMENTO = {
+    "Costa Oeste EUA/Canadá (ZIPAIR, JAL, ANA)": {"hubs": ["LAX", "SFO", "IAH", "YVR"], "lado": "destino"},
+    "Ásia (low-cost Peach, Zipair, coreanas)": {"hubs": ["ICN", "TPE", "HKG"], "lado": "destino"},
+    "Vizinhos sul-americanos (origem alternativa)": {"hubs": ["SCL", "EZE", "LIM", "BOG"], "lado": "origem"},
+}
+
+
+def _so_ida(p: Parametros, o: str, d: str, dia: str, pax: Passengers | None = None):
+    conex = HUBS_REGIAO.get(p.regiao) if p.regiao else None
+    q = create_query(
+        flights=[FlightQuery(date=dia, from_airport=o, to_airport=d, connecting_airports=conex,
+                             airlines=p.companhias or None, max_duration_minutes=p.max_duracao_h * 60)],
+        trip="one-way", seat=p.classe, passengers=pax or _passageiros(p), currency=p.moeda,
+        language="pt-BR", max_stops=p.max_paradas)
+    return q
+
+
+def _consultar(q, tentativas: int = 3, pausa: float = 3.0):
+    for t in range(tentativas):
+        try:
+            r = get_flights(q)
+            time.sleep(pausa)
+            return r
+        except Exception:
+            time.sleep(pausa + 2 * t)
+    return None
+
+
+def _melhor(res) -> dict | None:
+    if not res:
+        return None
+    validos = [f for f in res if f.price]
+    if not validos:
+        return None
+    f = min(validos, key=lambda x: x.price)
+    rota = [f.flights[0].from_airport.code] + [s.to_airport.code for s in f.flights] if f.flights else []
+    return {"preco": int(f.price), "cias": ", ".join(f.airlines), "rota": " > ".join(rota),
+            "conexao": regiao_conexao(rota[1:-1])}
+
+
+def _rs(v) -> str:
+    return "R$ " + f"{v:,.0f}".replace(",", ".")
+
+
+def custo_traslado(p: Parametros, destino: str, cambio_rs_por_iene: float) -> int:
+    """Custo extra (R$) de ir e voltar entre o aeroporto e Tóquio, para a família."""
+    ienes = TRASLADO_IENES.get(destino, 0)
+    pessoas = p.adultos + 0.5 * p.criancas
+    return round(ienes * pessoas * 2 * cambio_rs_por_iene)
+
+
+def dois_so_ida(p: Parametros, progresso=None) -> list[dict]:
+    """'Hacker fare': melhor só-ida na ida + melhor só-ida na volta, em companhias que podem ser diferentes.
+    Custa (nº datas de ida + nº datas de volta) buscas, em vez do produto das duas."""
+    if not p.data_volta:
+        return []
+    combos = p.combinacoes()
+    idas = sorted({(o, d, i) for o, d, i, _ in combos})
+    voltas = sorted({(o, d, v) for o, d, _, v in combos})
+    total = len(idas) + len(voltas)
+    ida_res, volta_res = {}, {}
+    for n, (o, d, i) in enumerate(idas, 1):
+        if progresso:
+            progresso(n, total, f"só ida {o}→{d} {i}")
+        ida_res[(o, d, i)] = _melhor(_consultar(_so_ida(p, o, d, i)))
+    for n, (o, d, v) in enumerate(voltas, len(idas) + 1):
+        if progresso:
+            progresso(n, total, f"só volta {d}→{o} {v}")
+        volta_res[(o, d, v)] = _melhor(_consultar(_so_ida(p, d, o, v)))
+    linhas = []
+    for o, d, i, v in combos:
+        a, b = ida_res.get((o, d, i)), volta_res.get((o, d, v))
+        if a and b:
+            linhas.append({"estrategia": "Dois bilhetes só de ida", "origem": o, "destino": d, "ida": i,
+                           "volta": v, "preco_total": a["preco"] + b["preco"],
+                           "detalhe": f"Ida {a['cias']} ({a['rota']}) {_rs(a['preco'])} + volta {b['cias']} ({b['rota']}) {_rs(b['preco'])}",
+                           "risco": "Baixo: cada sentido é um bilhete; um atraso na ida não cancela a volta."})
+    return sorted(linhas, key=lambda r: r["preco_total"])
+
+
+def teste_balde(p: Parametros, ofertas: list[dict], n: int = 3, progresso=None) -> list[dict]:
+    """Mesmo par de datas com 1 adulto: revela quando a classe tarifária barata tem menos lugares que o grupo."""
+    vistos, linhas = [], []
+    for r in ofertas:
+        k = (r["origem"], r["destino"], r["ida"], r["volta"])
+        if k not in vistos:
+            vistos.append(k)
+        if len(vistos) >= n:
+            break
+    for j, (o, d, i, v) in enumerate(vistos, 1):
+        if progresso:
+            progresso(j, len(vistos), f"balde {o}→{d} {i}")
+        um = Passengers(adults=1)
+        voos = [FlightQuery(date=i, from_airport=o, to_airport=d, max_duration_minutes=p.max_duracao_h * 60,
+                            airlines=p.companhias or None,
+                            connecting_airports=HUBS_REGIAO.get(p.regiao) if p.regiao else None)]
+        if v:
+            voos.append(FlightQuery(date=v, from_airport=d, to_airport=o, max_duration_minutes=p.max_duracao_h * 60,
+                                    airlines=p.companhias or None,
+                                    connecting_airports=HUBS_REGIAO.get(p.regiao) if p.regiao else None))
+        q = create_query(flights=voos, trip="round-trip" if v else "one-way", seat=p.classe, passengers=um,
+                         currency=p.moeda, language="pt-BR", max_stops=p.max_paradas)
+        m = _melhor(_consultar(q))
+        familia = min((r["preco_pp"] for r in ofertas if (r["origem"], r["destino"], r["ida"], r["volta"]) == (o, d, i, v)),
+                      default=None)
+        if m and familia:
+            dif = round((familia - m["preco"]) / familia * 100)
+            linhas.append({"origem": o, "destino": d, "ida": i, "volta": v, "um_passageiro": m["preco"],
+                           "media_familia": familia, "um_mais_barato_pct": dif, "cias_1pax": m["cias"],
+                           "acao": "Dividir em 2 reservas no mesmo voo" if dif >= 8 else "Manter reserva única"})
+    return linhas
+
+
+def posicionamento(p: Parametros, datas: list[tuple[str, str]], grupos: list[str], margem: int = 1,
+                   progresso=None) -> list[dict]:
+    """Bilhetes separados com um hub: origem↔hub + hub↔destino.
+    lado 'destino' (ex.: LAX, ICN): GRU→hub no dia da ida, hub→Japão 'margem' dias depois.
+    lado 'origem' (ex.: SCL): GRU→hub 'margem' dias antes, hub→Japão no dia da ida.
+    Na volta, Japão→hub na data de volta e hub→GRU 'margem' dias depois."""
+    if not p.data_volta:
+        return []
+    tarefas = []
+    for g in grupos:
+        cfg = HUBS_POSICIONAMENTO[g]
+        for h in cfg["hubs"]:
+            for i, v in datas:
+                for o in p.origens:
+                    for d in p.destinos:
+                        tarefas.append((g, cfg["lado"], h, o, d, i, v))
+    linhas = []
+    for n, (g, lado, h, o, d, i, v) in enumerate(tarefas, 1):
+        if progresso:
+            progresso(n, len(tarefas), f"posicionamento {h} ({o}→{d} {i})")
+        di = date.fromisoformat(i)
+        a_ida = (di - timedelta(days=margem if lado == "origem" else 0)).isoformat()
+        b_ida = (di + timedelta(days=0 if lado == "origem" else margem)).isoformat()
+        a_volta = (date.fromisoformat(v) + timedelta(days=margem)).isoformat()
+        qa = create_query(flights=[FlightQuery(date=a_ida, from_airport=o, to_airport=h),
+                                   FlightQuery(date=a_volta, from_airport=h, to_airport=o)],
+                          trip="round-trip", seat=p.classe, passengers=_passageiros(p), currency=p.moeda,
+                          language="pt-BR", max_stops=1)
+        qb = create_query(flights=[FlightQuery(date=b_ida, from_airport=h, to_airport=d,
+                                               airlines=p.companhias or None),
+                                   FlightQuery(date=v, from_airport=d, to_airport=h, airlines=p.companhias or None)],
+                          trip="round-trip", seat=p.classe, passengers=_passageiros(p), currency=p.moeda,
+                          language="pt-BR", max_stops=1)
+        a, b = _melhor(_consultar(qa)), _melhor(_consultar(qb))
+        if a and b:
+            linhas.append({"estrategia": f"Posicionamento via {h}", "grupo": g, "origem": o, "destino": d,
+                           "ida": i, "volta": v, "preco_total": a["preco"] + b["preco"],
+                           "detalhe": f"{o}↔{h} {a['cias']} {_rs(a['preco'])} + {h}↔{d} {b['cias']} {_rs(b['preco'])}",
+                           "risco": f"Alto: bilhetes separados, recheque de malas, {margem} dia(s) de margem, "
+                                    "documentos do país do hub (visto EUA, eTA Canadá, K-ETA Coreia etc.)."})
+    return sorted(linhas, key=lambda r: r["preco_total"])
+
+
+def milhas_equivalente(milhas_trecho: int, taxas_trecho: float, preco_milheiro: float, pessoas: int,
+                       trechos: int = 2) -> float:
+    """Custo em R$ de emitir com milhas: milhas x preço do milheiro + taxas, para todos."""
+    return (milhas_trecho / 1000 * preco_milheiro + taxas_trecho) * trechos * pessoas
+
+
+def executar_estrategias(p: Parametros, ofertas: list[dict], progresso=None) -> dict:
+    """Roda as estratégias marcadas em p.estrategias. Retorna um dicionário com o resultado de cada uma."""
+    out: dict = {}
+    if "dois_so_ida" in p.estrategias and p.data_volta:
+        out["dois_so_ida"] = dois_so_ida(p, progresso)
+    if "balde" in p.estrategias and ofertas:
+        out["balde"] = teste_balde(p, ofertas, progresso=progresso)
+    if p.grupos_posicionamento and p.data_volta:
+        datas = [(p.data_ida, p.data_volta)]
+        if ofertas and (ofertas[0]["ida"], ofertas[0]["volta"]) not in datas:
+            datas.append((ofertas[0]["ida"], ofertas[0]["volta"]))
+        out["posicionamento"] = posicionamento(p, datas, p.grupos_posicionamento, p.margem_posicionamento, progresso)
+    return out
+
+
+def comparar_estrategias(p: Parametros, ofertas: list[dict], extras: dict) -> list[dict]:
+    """Uma linha por estratégia com o melhor total, para comparar com o bilhete único."""
+    linhas = []
+    if ofertas:
+        m = ofertas[0]
+        linhas.append({"estrategia": "Bilhete único ida e volta", "preco_total": m["preco_total"],
+                       "ida": m["ida"], "volta": m["volta"], "detalhe": f"{m['cias']} · {m['rota_ida']}",
+                       "risco": "Baixo: a companhia protege as conexões."})
+        if "custo_real" in p.estrategias:
+            reais = sorted(({**r, "real": r["preco_total"] + custo_traslado(p, r["destino"], p.cambio_rs_por_iene)}
+                            for r in ofertas), key=lambda r: r["real"])
+            r = reais[0]
+            linhas.append({"estrategia": f"Custo real com traslado (chegada {r['destino']})", "preco_total": r["real"],
+                           "ida": r["ida"], "volta": r["volta"],
+                           "detalhe": f"{r['cias']} {_rs(r['preco_total'])} + traslado até Tóquio ida e volta {_rs(r['real'] - r['preco_total'])}",
+                           "risco": "Estimativa de trem/ônibus; ajuste o câmbio."})
+    for k in ("dois_so_ida", "posicionamento"):
+        if extras.get(k):
+            r = extras[k][0]
+            linhas.append({kk: r[kk] for kk in ("estrategia", "preco_total", "ida", "volta", "detalhe", "risco")})
+    base = linhas[0]["preco_total"] if linhas else None
+    for r in linhas:
+        r["vs_bilhete_unico"] = r["preco_total"] - base if base else None
+    return linhas

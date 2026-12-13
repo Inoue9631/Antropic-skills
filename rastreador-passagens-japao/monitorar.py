@@ -11,6 +11,8 @@ from rastreador import enviar_email, md_para_html
 
 
 def brl(v) -> str:
+    if v is None:
+        return "-"
     return "R$ " + f"{v:,.0f}".replace(",", ".")
 
 
@@ -26,6 +28,8 @@ def main() -> None:
         print(f"{nome}: {len(p.combinacoes())} combinações")
         ofertas, falhas = motor.buscar(p, lambda n, t, r: print(f"  {n}/{t} {r}", flush=True))
         motor.gravar(nome, p, ofertas)
+        extras = motor.executar_estrategias(p, ofertas, lambda n, t, r: print(f"  estratégia {n}/{t} {r}", flush=True))
+        comp = motor.comparar_estrategias(p, ofertas, extras)
         hist = motor.historico(nome)
         linhas.append(f"## {nome}")
         linhas.append(p.descricao())
@@ -46,6 +50,12 @@ def main() -> None:
             f"- Coleta anterior: {brl(anterior) if anterior else '-'} · menor já visto: {brl(minimo)}",
             f"- [Abrir no Google Flights]({m['link']})",
             f"- {len(falhas)} combinação(ões) sem resposta" if falhas else "",
+            "",
+            "| Estratégia | Total | vs. bilhete único | Como montar |",
+            "|---|---|---|---|",
+            *[f"| {c['estrategia']} | {brl(c['preco_total'])} | {brl(c['vs_bilhete_unico'])} | {c['detalhe']} |" for c in comp],
+            *[f"- Teste do balde {b['destino']} {b['ida']}: 1 passageiro {brl(b['um_passageiro'])} × média "
+              f"{brl(b['media_familia'])} → {b['acao']}" for b in extras.get("balde", [])],
             "",
         ]
         destaque = destaque or f"{nome}: {brl(m['preco_total'])} ({sinal})"

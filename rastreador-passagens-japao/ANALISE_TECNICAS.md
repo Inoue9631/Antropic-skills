@@ -125,3 +125,68 @@ American, United e Delta não cobram multa de alteração em várias tarifas eco
 1. **O teste do balde funcionou no primeiro dia:** o Air Canada a R$ 10.078 aparece para 1 pessoa e some para 3. Se a rota pelo Canadá for aceitável (exige eTA canadense; para brasileiros com visto americano válido, é eletrônico), duas reservas separadas podem economizar ~R$ 2 mil.
 2. Via EUA, a referência hoje é **~R$ 10,8 mil por pessoa** (American/JAL) para 3 pessoas, ou **R$ 32,5 mil** no total. Esse é o número a vencer.
 3. O preço com a criança precisa ser cotado **direto no site da cia** (aa.com, united.com, delta.com), porque a busca automática com criança no Google Flights não é confiável.
+
+## 5. Técnicas não convencionais para o Japão (atualização de 13/12/2026)
+
+As técnicas abaixo são as que viajantes frequentes usam para o Japão e que raramente aparecem nos guias de "como comprar passagem barata". Cada uma traz o que o app faz com ela.
+
+### 5.1 Calendário japonês, não o brasileiro
+O preço para Tóquio é puxado pela demanda japonesa e asiática, não pela brasileira. Os picos são Golden Week (fim de abril e começo de maio), Obon (meados de agosto) e o período de fim de julho a agosto, quando começam as férias escolares no Japão. A janela de 23/06 a 17/07 fica no fim da temporada de chuvas (tsuyu) e antes das férias japonesas: é baixa temporada de lá, ainda que seja alta temporada no Brasil. Por isso as voltas de 13 a 16/07 aparecem mais baratas que as de 17/07 em diante.
+**No app:** a grade de datas flexíveis (até ±3 dias) já mostra isso na aba "Matriz de datas".
+
+### 5.2 Dois bilhetes só de ida, em companhias diferentes
+O par "ida pela América do Norte, volta pelo Oriente Médio" às vezes sai mais barato do que um bilhete ida e volta numa companhia só. Isso é comum em rotas longas, em que cada companhia faz promoção num sentido.
+**No app:** a estratégia "Dois bilhetes só de ida" cota cada sentido separado, com qualquer companhia, e compara com o bilhete único.
+**Teste de 13/12:** ficou R$ 13.688 mais caro (Qatar na ida + outra na volta). O bilhete único ainda vence com folga, mas a comparação roda a cada busca.
+
+### 5.3 Posicionamento: o bilhete longo começa onde a tarifa é barata
+O trecho mais disputado para o Japão não sai do Brasil: sai da Costa Oeste dos EUA e do Canadá, e de hubs asiáticos.
+- **ZIPAIR**, a low-cost de longo curso da JAL, vende Los Angeles, San Francisco, Houston e Vancouver → Tóquio por cerca de US$ 259 a 360 só de ida em promoção ([Slickdeals](https://slickdeals.net/f/20078634-zipair-standard-one-way-sale-to-tokyo-japan-from-lax-sfo-iah-hnl-travel-thru-february-2027-book-until-sold-out), [ZIPAIR](https://www.zipair.net/en/notification/352)).
+- **Peach** abriu voos de verão 2027 entre Seul, Taipei e Hong Kong e o Japão a partir de ¥ 5.280 ([RusTourismNews](https://www.rustourismnews.com/2026/11/19/peach-aviation-opens-summer-2027-flights-from-%C2%A55280-to-seoul-taipei-and-hong-kong/)).
+- **Santiago, Buenos Aires e Lima** às vezes têm tarifas para a Ásia abaixo das de São Paulo ([Skyscanner](https://www.skyscanner.com.br/rotas/cl/jp/chile-para-japao.html)). Funciona como "origem alternativa": um voo barato até lá e o bilhete longo de lá.
+
+Os riscos são dois: bilhetes separados não protegem conexão, e o hub dos EUA exige visto americano de todos, inclusive da criança, mesmo em trânsito. Deixe pelo menos uma noite de margem no hub.
+**No app:** "Posicionamento por hub" monta os dois bilhetes (São Paulo ↔ hub e hub ↔ Tóquio) com a margem escolhida e soma. Vem desligado por padrão, porque cada grupo acrescenta buscas.
+**Teste de 13/12:** via LAX ficou R$ 9.954 acima do bilhete único; via Vancouver, bem acima. Vale religar quando sair promoção da ZIPAIR.
+
+### 5.4 Aeroporto alternativo com custo real
+Narita costuma ser mais barato que Haneda, mas o traslado a Tóquio custa caro e consome tempo. O Narita Express sai por cerca de ¥ 3.070 por adulto; o monotrilho de Haneda, por cerca de ¥ 500. Osaka (KIX) e Nagoya (NGO) entram na conta com o Shinkansen.
+**No app:** a coluna "Custo real" soma o traslado ida e volta da família ao preço. O câmbio é ajustável; criança paga meia. No teste, Narita perdeu R$ 553 de vantagem por causa disso.
+
+### 5.5 Open-jaw com passe aéreo doméstico
+A técnica é chegar por Tóquio, descer até Osaka ou Kyoto e voltar de lá, sem pagar Shinkansen de volta. Quem chega por voo internacional pode comprar o JAL Japan Explorer Pass, com trechos domésticos a partir de cerca de US$ 65 a 85 ([JAL](https://www.jal.co.jp/flights/en-us/japan-domestic-routes), [AirTraveler](https://www.airtraveler.club/intel/jal-explorer-pass-japan-flights-36-dollars/)).
+**No app:** cote o open-jaw na aba Resultados, trocando o destino de volta. A busca multidestino do Google Flights não é lida pela biblioteca, por isso não roda automaticamente.
+
+### 5.6 Teste do balde
+Quando o último assento da classe tarifária mais barata acaba, a reserva de 3 pessoas é toda empurrada para a classe seguinte. Cotar 1 passageiro mostra se isso está acontecendo.
+**No app:** a estratégia "Teste do balde" compara 1 passageiro com a média da família nas 3 melhores datas. Diferença de 8% ou mais indica dividir em duas reservas no mesmo voo.
+**Teste de 13/12:** 0% em Haneda, então reserva única.
+
+### 5.7 Milhas: o caminho mais barato para família quase sempre
+Para 3 pessoas em julho, milhas costumam vencer o dinheiro com folga.
+- **LATAM Pass → JAL:** cerca de 105 mil pontos por trecho em econômica ([Melhores Destinos](https://www.melhoresdestinos.com.br/milhas/passagens-latam-pass-toquio-japao-jun26)).
+- **Smiles → American:** alertas de 137 a 166 mil milhas por trecho, com taxas baixas, de cerca de R$ 255 ([Pontos pra Voar](https://pontospravoar.com/alerta-passagens-ppv-voos-japao-partir-137-mil-milhas-smiles-taxas/), [Pontos pra Voar](https://pontospravoar.com/alerta-ppv-viaje-japao-partir-166-mil-milhas-smiles-taxas/)).
+- **Pontos convertidos para programas estrangeiros:** Virgin Atlantic → ANA e Alaska/AAdvantage → JAL são os sweet spots mais citados ([Upgraded Points](https://upgradedpoints.com/travel/best-ways-to-fly-to-japan-with-points/), [FlightPoints](https://flightpoints.com/blogs/fly-to-japan-with-points-award-options-2026/), [AwardLocker](https://awardlocker.com/best-sweet-spots-2026)).
+
+A JAL e a ANA abrem assentos-prêmio cerca de 360 dias antes. Para julho de 2027, isso é entre o fim de junho e o começo de julho de 2026 nas emissões por parceiras. Também existe a emissão híbrida: ida em milhas, volta em dinheiro, ou o inverso.
+**No app:** a aba "Milhas × dinheiro" calcula, para a tarifa do dia, quanto vale cada milha e o milheiro de equilíbrio. Tem presets LATAM Pass e Smiles.
+
+### 5.8 Stopover grátis como "segunda viagem"
+Emirates (Dubai), Qatar (Doha), Turkish (Istambul) e Air Canada (Toronto/Vancouver) permitem parada de alguns dias no hub sem aumentar a tarifa, ou com pequeno acréscimo. Com folga até 18/07, uma parada na volta vira uma segunda viagem pelo mesmo preço. Isso ganha valor porque Air Canada e Emirates foram as mais baratas nas coletas.
+
+### 5.9 Ponto de venda, moeda e IOF
+A mesma tarifa pode custar diferente no site da companhia em outro país. Pagar em moeda estrangeira tem IOF de 3,5% no cartão, mas alguns cartões multimoeda cobram menos. O ganho só existe se a diferença passar do IOF somado ao spread. Use o link do Google Flights do app para ver as opções de venda.
+
+### 5.10 Tarifa-erro e calendário de promoções
+As tarifas-erro (preço digitado errado) aparecem em grupos de alerta. As companhias costumam honrar, mas nem sempre, então não reserve hotel antes de alguns dias. Promoções previsíveis: Black Friday e Cyber Monday, aniversários das companhias e "feirões" de janeiro. Com a regra de 24 horas (ANAC Res. 400, art. 11, para compras com 7 dias ou mais de antecedência), dá para garantir a tarifa e cancelar se aparecer coisa melhor.
+
+### 5.11 Como o app usa isso a partir de agora
+| Técnica | Onde | Padrão |
+|---|---|---|
+| Datas flexíveis ±3 dias | barra lateral | ligado |
+| Dois bilhetes só de ida | Estratégias | ligado |
+| Teste do balde | Estratégias | ligado |
+| Custo real com traslado | Resultados + Estratégias | ligado |
+| Posicionamento (Costa Oeste, Ásia, vizinhos sul-americanos) | Estratégias | desligado, opcional |
+| Milhas × dinheiro | aba própria | sempre disponível |
+| Monitor diário (`monitorar.py`) | e-mail | inclui a tabela de estratégias e o teste do balde |

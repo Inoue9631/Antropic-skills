@@ -84,6 +84,22 @@ with st.sidebar.form("busca"):
     max_dur = c2.number_input("Duração máx. (h)", 10, 60, base.max_duracao_h)
     alvo_pp = st.number_input("Preço-alvo por pessoa (R$)", 0, 200000, alvo_base, step=500)
 
+    with st.expander("🧭 Estratégias de profissional", expanded=True):
+        e_dois = st.checkbox("Comparar com dois bilhetes só de ida (ida e volta em cias diferentes)",
+                             "dois_so_ida" in base.estrategias)
+        e_balde = st.checkbox("Teste do balde (1 passageiro × família)", "balde" in base.estrategias,
+                              help="Se 1 pessoa paga bem menos que a média da família, vale dividir em 2 reservas.")
+        e_real = st.checkbox("Custo real com traslado até Tóquio", "custo_real" in base.estrategias,
+                             help="Soma trem/ônibus do aeroporto até Tóquio (ida e volta). Útil para comparar HND, NRT, KIX, NGO.")
+        cambio = st.number_input("Câmbio: R$ por ¥1", 0.010, 0.100, float(base.cambio_rs_por_iene), step=0.001, format="%.3f")
+        grupos = st.multiselect("Posicionamento por hub (bilhetes separados)", list(motor.HUBS_POSICIONAMENTO),
+                                default=[g for g in base.grupos_posicionamento if g in motor.HUBS_POSICIONAMENTO],
+                                placeholder="Nenhum",
+                                help="Compra separada até um hub (ex.: Los Angeles, Seul, Santiago) e de lá até o Japão. "
+                                     "Testa as datas sugeridas e as mais baratas encontradas.")
+        margem = st.selectbox("Margem entre os bilhetes (dias)", [0, 1, 2], index=base.margem_posicionamento,
+                              help="1 dia = pernoite no hub, recomendado com criança e malas despachadas.")
+
     buscar = st.form_submit_button("🔎 Buscar", type="primary", width="stretch")
 
 params = motor.Parametros(
@@ -96,9 +112,20 @@ params = motor.Parametros(
     regiao=None if regiao == "Qualquer" else regiao,
     companhias=[motor.COMPANHIAS[c] for c in cias_sel] + motor.codigos(outras_cias),
     max_duracao_h=int(max_dur), volta_limite=limite.isoformat() if (usar_limite and not so_ida) else None,
+    estrategias=[k for k, v in (("dois_so_ida", e_dois), ("balde", e_balde), ("custo_real", e_real)) if v],
+    grupos_posicionamento=grupos, margem_posicionamento=int(margem), cambio_rs_por_iene=float(cambio),
 )
 n_combos = len(params.combinacoes())
-st.sidebar.caption(f"{n_combos} combinações · cerca de {max(1, round(n_combos * 9 / 60))} min de busca")
+_c = params.combinacoes()
+n_extra = 0
+if params.data_volta and "dois_so_ida" in params.estrategias:
+    n_extra += len({(o, d, i) for o, d, i, _ in _c}) + len({(o, d, v) for o, d, _, v in _c})
+if "balde" in params.estrategias:
+    n_extra += 3
+if params.data_volta:
+    n_extra += 2 * 2 * sum(len(motor.HUBS_POSICIONAMENTO[g]["hubs"]) for g in params.grupos_posicionamento) * len(params.origens) * len(params.destinos)
+st.sidebar.caption(f"{n_combos} combinações + {n_extra} buscas de estratégias · cerca de "
+                   f"{max(1, round((n_combos + n_extra) * 9 / 60))} min")
 
 # --------------------------------------------------------------------------- execução
 st.title("Buscador de passagens")
@@ -116,8 +143,12 @@ if buscar:
             barra.progress(n / total, text=f"Buscando {n}/{total}: {rotulo}")
 
         ofertas, falhas = motor.buscar(params, progresso)
+        barra.progress(0.0, text="Aplicando estratégias de profissional…")
+        extras = motor.executar_estrategias(
+            params, ofertas, lambda n, t, r: barra.progress(n / t, text=f"Estratégias {n}/{t}: {r}"))
         barra.empty()
-        st.session_state["resultado"] = {"ofertas": ofertas, "falhas": falhas, "params": params, "alvo_pp": alvo_pp}
+        st.session_state["resultado"] = {"ofertas": ofertas, "falhas": falhas, "params": params, "alvo_pp": alvo_pp,
+                                         "extras": extras}
         motor.gravar(carregar if carregar != "(nova busca)" else "avulsa: " + params.descricao(), params, ofertas)
 
 res = st.session_state.get("resultado")
@@ -126,6 +157,7 @@ if not res:
     st.stop()
 
 ofertas, falhas, p, alvo = res["ofertas"], res["falhas"], res["params"], res["alvo_pp"]
+extras = res.get("extras", {})
 if falhas:
     st.warning(f"{len(falhas)} combinação(ões) não responderam (o Google às vezes recusa uma consulta): {', '.join(falhas[:6])}"
                + ("…" if len(falhas) > 6 else ""))
@@ -134,6 +166,7 @@ if not ofertas:
     st.stop()
 
 df = pd.DataFrame(ofertas)
+df["custo_real"] = df.preco_total + df.destino.map(lambda d: motor.custo_traslado(p, d, p.cambio_rs_por_iene))
 pax = p.pax_total
 melhor = df.iloc[0]
 alvo_total = alvo * pax
@@ -152,8 +185,72 @@ if alvo and melhor.preco_total <= alvo_total:
 st.caption(f"{p.descricao()} · {p.adultos} adulto(s), {p.criancas} criança(s), {p.bebes_colo} bebê(s)"
            + (" · crianças cotadas como adulto" if p.crianca_como_adulto and p.criancas else ""))
 
-aba_res, aba_matriz, aba_comp, aba_hist, aba_mon, aba_dicas = st.tabs(
-    ["Resultados", "Matriz de datas", "Por conexão e companhia", "Histórico", "Monitoramento", "Dicas"])
+aba_res, aba_estr, aba_matriz, aba_comp, aba_milhas, aba_hist, aba_mon, aba_dicas = st.tabs(
+    ["Resultados", "Estratégias", "Matriz de datas", "Por conexão e companhia", "Milhas × dinheiro", "Histórico",
+     "Monitoramento", "Dicas"])
+
+with aba_estr:
+    comp = motor.comparar_estrategias(p, ofertas, extras)
+    if comp:
+        vencedor = min(comp, key=lambda r: r["preco_total"])
+        if vencedor["estrategia"] == comp[0]["estrategia"]:
+            st.success(f"O bilhete único ida e volta é a melhor opção hoje ({brl(comp[0]['preco_total'])}). "
+                       "Nenhuma estratégia alternativa ficou mais barata.")
+        else:
+            st.warning(f"**{vencedor['estrategia']}** sai {brl(-vencedor['vs_bilhete_unico'])} mais barato que o bilhete único. "
+                       f"Risco: {vencedor['risco']}")
+        st.dataframe(pd.DataFrame(comp)[["estrategia", "preco_total", "vs_bilhete_unico", "ida", "volta", "detalhe", "risco"]],
+                     hide_index=True, width="stretch", column_config={
+                         "estrategia": "Estratégia", "preco_total": st.column_config.NumberColumn("Total (R$)", format="localized"),
+                         "vs_bilhete_unico": st.column_config.NumberColumn("vs. bilhete único (R$)", format="localized"),
+                         "ida": "Ida", "volta": "Volta", "detalhe": "Como montar", "risco": "Risco"})
+    if extras.get("balde"):
+        st.subheader("Teste do balde")
+        st.dataframe(pd.DataFrame(extras["balde"]), hide_index=True, width="stretch", column_config={
+            "um_passageiro": st.column_config.NumberColumn("1 passageiro (R$)", format="localized"),
+            "media_familia": st.column_config.NumberColumn("Média/pessoa na família (R$)", format="localized"),
+            "um_mais_barato_pct": st.column_config.NumberColumn("1 pax mais barato (%)"),
+            "cias_1pax": "Cia (1 pax)", "acao": "O que fazer"})
+    if extras.get("posicionamento"):
+        st.subheader("Posicionamento por hub (todas as opções)")
+        st.dataframe(pd.DataFrame(extras["posicionamento"])[["estrategia", "preco_total", "ida", "volta", "detalhe"]],
+                     hide_index=True, width="stretch",
+                     column_config={"preco_total": st.column_config.NumberColumn("Total (R$)", format="localized")})
+    if extras.get("dois_so_ida"):
+        with st.expander("Dois bilhetes só de ida: todas as combinações"):
+            st.dataframe(pd.DataFrame(extras["dois_so_ida"])[["ida", "volta", "destino", "preco_total", "detalhe"]],
+                         hide_index=True, width="stretch",
+                         column_config={"preco_total": st.column_config.NumberColumn("Total (R$)", format="localized")})
+    st.caption("Estratégias que o app não automatiza (veja Dicas): emissão com milhas, ponto de venda/moeda, "
+               "stopover, tarifas-erro e passes aéreos domésticos no Japão.")
+
+with aba_milhas:
+    st.write("Compare o custo de emitir com milhas com o melhor preço em dinheiro desta busca. "
+             "Os valores de referência são de alertas de 2026 e mudam o tempo todo: confira no programa antes de transferir pontos.")
+    presets = {
+        "LATAM Pass · JAL ou LATAM, econômica (≈105 mil/trecho)": (105000, 350.0, 25.0),
+        "Smiles · American Airlines, econômica (≈137–166 mil/trecho)": (150000, 255.0, 17.0),
+        "Personalizado": (100000, 300.0, 20.0),
+    }
+    esc = st.selectbox("Referência", list(presets))
+    m0, t0, k0 = presets[esc]
+    c1, c2, c3, c4 = st.columns(4)
+    milhas = c1.number_input("Milhas por trecho, por pessoa", 0, 1_000_000, m0, step=1000)
+    taxas = c2.number_input("Taxas por trecho, por pessoa (R$)", 0.0, 5000.0, t0, step=10.0)
+    milheiro = c3.number_input("Custo do milheiro (R$)", 0.0, 100.0, k0, step=0.5,
+                               help="Quanto custa (ou vale) mil milhas: compra com desconto, ou valor de venda das suas.")
+    pessoas = c4.number_input("Pessoas", 1, 9, p.pax_total)
+    custo_m = motor.milhas_equivalente(int(milhas), float(taxas), float(milheiro), int(pessoas))
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Emissão com milhas (ida e volta)", brl(custo_m), help=f"{int(milhas) * 2 * int(pessoas):,} milhas no total".replace(",", "."))
+    c2.metric("Melhor em dinheiro nesta busca", brl(ofertas[0]["preco_total"]))
+    eco = ofertas[0]["preco_total"] - custo_m
+    c3.metric("Economia com milhas", brl(eco) if eco > 0 else "—",
+              delta=None if eco > 0 else "Dinheiro sai mais barato", delta_color="off")
+    meio = (ofertas[0]["preco_total"] + custo_m) / 2
+    st.caption(f"Híbrido (um trecho em milhas, outro em dinheiro): ≈ {brl(meio)} se a tarifa só de ida custar metade "
+               "da ida e volta. Confira o só-ida na aba Estratégias. Valor de equilíbrio do milheiro: "
+               f"{brl(max(0, (ofertas[0]['preco_total'] / (2 * int(pessoas)) - float(taxas)) / (int(milhas) / 1000)) if milhas else 0)} por mil milhas.")
 
 with aba_res:
     c1, c2 = st.columns(2)
@@ -166,12 +263,14 @@ with aba_res:
         vis = vis[vis.cias.apply(lambda x: any(c in x for c in f_cia))]
     vis = vis.drop_duplicates(["ida", "volta", "rota_ida", "preco_total"])
     tabela = vis.assign(duracao=vis.duracao_ida_min.map(lambda m: f"{m // 60}h{m % 60:02d}"))[
-        ["ida", "volta", "origem", "destino", "preco_total", "preco_pp", "cias", "conexao", "rota_ida",
+        ["ida", "volta", "origem", "destino", "preco_total", "custo_real", "preco_pp", "cias", "conexao", "rota_ida",
          "saida_ida", "chegada_ida", "duracao", "link"]]
     st.dataframe(tabela, hide_index=True, width="stretch", column_config={
         "ida": "Ida", "volta": "Volta", "origem": "De", "destino": "Para",
         "preco_total": st.column_config.NumberColumn("Total (R$)", format="localized"),
         "preco_pp": st.column_config.NumberColumn("Por pessoa (R$)", format="localized"),
+        "custo_real": st.column_config.NumberColumn("Com traslado (R$)", format="localized",
+                                                    help="Total + trem/ônibus até Tóquio, ida e volta (estimativa)"),
         "cias": "Companhias", "conexao": "Conexão", "rota_ida": "Rota de ida",
         "saida_ida": "Saída", "chegada_ida": "Chegada", "duracao": "Duração",
         "link": st.column_config.LinkColumn("Google Flights", display_text="abrir"),
@@ -245,4 +344,22 @@ with aba_dicas:
 - **24h para desistir** (ANAC Res. 400, art. 11; DOT nos voos que tocam os EUA): compre no alvo e continue olhando.
 - **Documentos:** conexão nos EUA exige visto americano; no Canadá, eTA. Confirme as regras de trânsito de cada país.
 - **Crianças:** confirme a tarifa infantil no site da companhia; o app cota como adulto por padrão.
+
+**Técnicas não convencionais (detalhes em ANALISE_TECNICAS.md):**
+- **Calendário do Japão:** o pico japonês é Golden Week (fim de abril–maio), Obon (meados de agosto) e férias escolares
+  de fim de julho a agosto. Fim de junho e começo de julho é baixa no Japão (estação de chuvas). Quem pressiona o preço
+  em julho é a demanda do Brasil, por isso antecipar a ida para antes das férias escolares brasileiras costuma baratear.
+- **Aeroportos alternativos:** chegar por Osaka (KIX) ou Nagoya (NGO) e fazer o roteiro em linha, sem voltar a Tóquio.
+  Compare pelo **custo real** (com trem).
+- **Passe aéreo doméstico:** a JAL Japan Explorer Pass, para estrangeiros com passagem internacional, tem trechos
+  domésticos a partir de ~US$ 65–85. Combine com open-jaw (chegar a Tóquio, sair de Osaka ou Fukuoka).
+- **Posicionamento:** de Los Angeles, São Francisco, Houston e Vancouver, a ZIPAIR (low-cost da JAL) faz promoções
+  só de ida a partir de ~US$ 260–360. De Seul e Taipé, low-costs como a Peach cobram a partir de ¥5.280. Só compensa
+  com pernoite no hub e economia alta.
+- **Origem alternativa:** Santiago, Buenos Aires e Lima às vezes têm tarifas para a Ásia mais baixas que São Paulo.
+  Some o trecho de posicionamento.
+- **Stopover:** Emirates (Dubai) e Qatar (Doha) têm programas de parada. Uma noite no meio da viagem ajuda a criança
+  com o fuso.
+- **ITA Matrix:** use códigos de rota (ex.: `~US` para evitar os EUA) para descobrir como a tarifa é montada; depois
+  emita no site da companhia.
 """)
