@@ -1,0 +1,12 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = false
+port = 8517
+
+[theme]
+primaryColor = "#b3261e"
+
+[client]
+toolbarMode = "minimal"

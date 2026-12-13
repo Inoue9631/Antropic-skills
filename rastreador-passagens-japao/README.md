@@ -1,4 +1,45 @@
-# Rastreador diário de passagens São Paulo → Tóquio (férias de julho/2027)
+# Buscador e rastreador de passagens
+
+## App para o notebook (busca interativa)
+
+Um app que abre no navegador e faz as buscas a partir do seu computador:
+
+- **Datas de ida e volta**, com **datas flexíveis** (até 3 dias antes e depois de cada uma) e uma data-limite de volta
+- **Aeroportos de saída e chegada** (vários de uma vez: `GRU, VCP` → `HND, NRT`)
+- **Passageiros:** adultos, crianças e bebês de colo
+- **Companhia aérea ou aliança** (Oneworld, Star Alliance, SkyTeam) e **região da conexão** (EUA, Canadá, Europa, Oriente Médio)
+- Classe, número máximo de conexões, duração máxima e preço-alvo por pessoa
+- Abas com resultados (exportação para Excel e CSV), matriz de datas, comparação por conexão e companhia, histórico e monitoramentos
+
+### Instalar e abrir
+
+Pré-requisito: Python 3.10 ou mais novo ([python.org](https://www.python.org/downloads/); no Windows, marque *Add python.exe to PATH*).
+
+1. Baixe esta pasta (`rastreador-passagens-japao`) para o notebook. Pelo GitHub: *Code → Download ZIP* na branch, depois extraia.
+2. **Windows:** clique duas vezes em `iniciar_app_windows.bat`.
+   **Mac/Linux:** rode `./iniciar_app_mac_linux.sh` no terminal.
+3. Na primeira vez, o atalho cria o ambiente e instala as dependências (1–2 min). O app abre em `http://localhost:8517`.
+
+Para ter um ícone na área de trabalho, crie um atalho para `iniciar_app_windows.bat`. No Chrome ou Edge, com o app aberto,
+use *Instalar página como app* (menu ⋮ → Transmitir, salvar e compartilhar): ele passa a abrir em janela própria
+enquanto o atalho estiver rodando.
+
+### Monitoramento diário
+
+Na aba **Monitoramento**, salve uma busca. O monitoramento "Japão julho 2027" já vem salvo.
+`monitorar.py` roda todos os monitoramentos salvos, grava o histórico (que aparece na aba Histórico) e manda
+o resumo por e-mail se `SMTP_USER`, `SMTP_PASS` e `EMAIL_PARA` estiverem definidos. Para agendar:
+
+- **Windows:** Agendador de Tarefas → Criar tarefa básica → Diariamente → Programa:
+  `C:\caminho\rastreador-passagens-japao\.venv\Scripts\python.exe`, argumentos `monitorar.py`,
+  *Iniciar em* a pasta do app.
+- **Mac/Linux:** `crontab -e` e adicione `17 7 * * * cd /caminho/rastreador-passagens-japao && .venv/bin/python monitorar.py`
+
+O notebook precisa estar ligado no horário agendado.
+
+---
+
+## Rastreador diário São Paulo → Tóquio (férias de julho/2027)
 
 Consulta o Google Flights todos os dias, guarda o histórico em SQLite e gera um relatório
 com o menor preço, a variação desde a coleta anterior e um sinal de compra

@@ -1,0 +1,31 @@
+{
+  "Japão julho 2027": {
+    "parametros": {
+      "origens": [
+        "GRU"
+      ],
+      "destinos": [
+        "HND",
+        "NRT"
+      ],
+      "data_ida": "2027-06-26",
+      "data_volta": "2027-07-16",
+      "flex_ida_antes": 3,
+      "flex_ida_depois": 3,
+      "flex_volta_antes": 3,
+      "flex_volta_depois": 1,
+      "adultos": 2,
+      "criancas": 1,
+      "bebes_colo": 0,
+      "crianca_como_adulto": true,
+      "classe": "economy",
+      "max_paradas": 2,
+      "regiao": null,
+      "companhias": [],
+      "max_duracao_h": 42,
+      "volta_limite": "2027-07-17",
+      "moeda": "BRL"
+    },
+    "alvo_pp": 9000
+  }
+}
